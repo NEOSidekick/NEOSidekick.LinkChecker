@@ -29,6 +29,24 @@ class WebCrawlerFactory
     protected $settings;
 
     /**
+     * @Flow\InjectConfiguration(path="concurrency")
+     * @var int|null
+     */
+    protected $concurrency;
+
+    /**
+     * @Flow\InjectConfiguration(path="delayBetweenRequests")
+     * @var int|null
+     */
+    protected $delayBetweenRequests;
+
+    /**
+     * @Flow\InjectConfiguration(path="ignoreRobots")
+     * @var bool|null
+     */
+    protected $ignoreRobots;
+
+    /**
      * @Flow\InjectConfiguration(path="performance")
      * @var array
      */
@@ -58,13 +76,17 @@ class WebCrawlerFactory
             $crawler->setMaximumResponseSize($maximumResponseSize);
         }
 
-        $concurrency = 10;
-        if (isset($this->settings['concurrency']) && (int)$this->settings['concurrency'] >= 0) {
-            $concurrency = (int)$this->settings['concurrency'];
-        }
-        $crawler->setConcurrency($concurrency);
+        // A value under `clientOptions`, the only path read up to v4.0.3, takes precedence so that
+        // existing installations keep their behaviour.
+        $concurrency = $this->settings['concurrency'] ?? $this->concurrency;
+        $crawler->setConcurrency(is_numeric($concurrency) && (int)$concurrency >= 0 ? (int)$concurrency : 10);
 
-        if (!isset($this->settings['ignoreRobots']) || $this->settings['ignoreRobots']) {
+        $delayBetweenRequests = (int)$this->delayBetweenRequests;
+        if ($delayBetweenRequests > 0) {
+            $crawler->setDelayBetweenRequests($delayBetweenRequests);
+        }
+
+        if ($this->settings['ignoreRobots'] ?? $this->ignoreRobots ?? true) {
             $crawler->ignoreRobots();
         }
 
@@ -335,7 +357,8 @@ class WebCrawlerFactory
 
     /**
      * Throttle requests to external hosts to at most N per second so a host that appears on many
-     * pages is not hammered. The site's own host is governed by the global concurrency instead.
+     * pages is not hammered. The site's own host is governed by `concurrency` and
+     * `delayBetweenRequests` instead.
      * Uses Guzzle's non-blocking delay option so the concurrent request pool keeps flowing.
      */
     private function createPerHostRateLimitMiddleware(string $baseHost, float $requestsPerSecond): callable

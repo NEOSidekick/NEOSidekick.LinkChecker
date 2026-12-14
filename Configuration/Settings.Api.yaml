@@ -20,10 +20,21 @@ Flowpack:
 
 NEOSidekick:
   LinkChecker:
-    # how many concurrent requests should the command controller perform
-    # If set too high, you most DOS your server
+    # Number of requests the crawler keeps open at the same time.
+    # If set too high, you overload your own server.
     concurrency: 10
-    ignoreRobots: false
+    # Pause in milliseconds after each handled response; 0 disables it. The pause blocks the whole
+    # crawl, so on average at most 1000 / delayBetweenRequests links are requested per second, on
+    # the website's own host and on external hosts together, whatever `concurrency` is. Bursts of
+    # up to `concurrency` requests remain. This is the only setting that limits the load on the
+    # website's own host when the server answers from a cache: `concurrency` only limits how many
+    # requests are open at the same time.
+    # Keep concurrency × delayBetweenRequests well below `clientOptions.timeout`, otherwise
+    # requests time out during the pauses and working links are reported as broken.
+    delayBetweenRequests: 0
+    # true: check every link. false: do not request links that the robots.txt of the website's
+    # own host disallows, and do not follow the links on pages marked `nofollow`.
+    ignoreRobots: true
     excludeStatusCodes: []
 
     excludeUrls: []
@@ -64,7 +75,7 @@ NEOSidekick:
       # Byte range cap for external GET fallback requests so a huge PDF/video is not fully downloaded.
       externalRangeBytes: 65536
       # Rate limit per external host (requests/second); 0 disables it. The site's own host is
-      # governed by `concurrency` above instead.
+      # governed by `concurrency` and `delayBetweenRequests` above instead.
       perHostRequestsPerSecond: 4
       # Skip re-requesting external links that were confirmed healthy on a recent run.
       betweenRunCache:
