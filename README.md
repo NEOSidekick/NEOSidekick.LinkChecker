@@ -57,10 +57,22 @@ Configure the link checker sync in your settings, like this:
 ```yaml
 NEOSidekick:
   LinkChecker:
-    # how many concurrent requests should the command controller perform
-    # If set too high, you will DDoS your server
+    # Number of requests the crawler keeps open at the same time.
+    # If set too high, you overload your own server.
     concurrency: 10
+    # Check every link, whatever robots.txt and robots meta tags say.
+    ignoreRobots: true
 ```
+
+`ignoreRobots` is `true` by default, because a link checker should check every link. With `false`
+the crawler does not request links that the `robots.txt` of the website's own host disallows, and
+it does not follow the links on pages marked `nofollow`. If that `robots.txt` disallows the start
+page, as on most staging websites, nothing is checked.
+
+Up to v4.0.3 the crawler read `concurrency` and `ignoreRobots` only from
+`NEOSidekick.LinkChecker.clientOptions`, so the settings above had no effect: unless `clientOptions`
+said otherwise, a crawl ran with 10 concurrent requests and ignored the robots rules. A value set
+under `clientOptions` still takes precedence.
 
 Make sure the domains are also added in the "Sites Management"!
 

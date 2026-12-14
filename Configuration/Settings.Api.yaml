@@ -20,10 +20,12 @@ Flowpack:
 
 NEOSidekick:
   LinkChecker:
-    # how many concurrent requests should the command controller perform
-    # If set too high, you most DOS your server
+    # Number of requests the crawler keeps open at the same time.
+    # If set too high, you overload your own server.
     concurrency: 10
-    ignoreRobots: false
+    # true: check every link. false: do not request links that the robots.txt of the website's
+    # own host disallows, and do not follow the links on pages marked `nofollow`.
+    ignoreRobots: true
     excludeStatusCodes: []
 
     excludeUrls: []
