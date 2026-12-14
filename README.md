@@ -60,6 +60,8 @@ NEOSidekick:
     # Number of requests the crawler keeps open at the same time.
     # If set too high, you overload your own server.
     concurrency: 10
+    # Pause in milliseconds after each handled response, 0 = off.
+    delayBetweenRequests: 0
     # Check every link, whatever robots.txt and robots meta tags say.
     ignoreRobots: true
 ```
@@ -68,6 +70,34 @@ NEOSidekick:
 the crawler does not request links that the `robots.txt` of the website's own host disallows, and
 it does not follow the links on pages marked `nofollow`. If that `robots.txt` disallows the start
 page, as on most staging websites, nothing is checked.
+
+`concurrency` only limits how many requests are open at the same time. It slows the crawl down
+only as long as the server takes time to answer: with `concurrency: 2` a server that answers from a
+cache within 20 ms still receives up to 100 requests per second, and if it renders the pages again
+in the background, the crawl can overload it.
+
+`delayBetweenRequests` limits the request rate itself, and it is the only setting that does so for
+the website's own host. The crawler pauses for that many milliseconds after each response it has
+handled: a page of the website, a failed request, or an answer without a body such as the `HEAD`
+check of an external link. The pause blocks the whole crawl, so no other request starts or is
+handled meanwhile. On average the crawler therefore requests at most
+`1000 / delayBetweenRequests` links per second, on the website's own host and on external hosts
+together, whatever `concurrency` is. With `delayBetweenRequests: 250` that is about 4 links per
+second, and a crawl of 10,000 links takes about 42 minutes.
+
+This is an average, not a strict limit:
+
+ - Whenever fewer than `concurrency` requests are open, the crawler fills all free slots at once.
+   Bursts of up to `concurrency` requests remain, for example right after the start page.
+ - Redirects, retries and the `GET` fallback after a rejected `HEAD` are further requests for the
+   same link and start without a pause.
+ - An external page that is fetched with its body is not followed by a pause.
+
+Keep `concurrency × delayBetweenRequests` well below `clientOptions.timeout` and
+`clientOptions.connectionTimeout` (10 seconds each by default). The pauses of several responses
+add up, and that time counts against the requests that are still open. With `concurrency: 10`,
+`delayBetweenRequests: 600` and a timeout of 2 seconds, most working links of a test website were
+reported as timed out. Combine a delay with a low `concurrency` such as 1 or 2.
 
 Up to v4.0.3 the crawler read `concurrency` and `ignoreRobots` only from
 `NEOSidekick.LinkChecker.clientOptions`, so the settings above had no effect: unless `clientOptions`
@@ -215,7 +245,8 @@ External link checks are the slow part of a crawl. Several measures keep crawls 
  - **Byte cap**: external `GET` fallback requests carry a `Range` header and the body read is
    capped, so a link to a huge PDF or video is never fully downloaded.
  - **Per-host rate limiting**: external hosts are limited to a few requests per second; the site's
-   own host is governed by `concurrency`. Connections are kept alive and reused.
+   own host is governed by `concurrency` and `delayBetweenRequests`. Connections are kept alive
+   and reused.
  - **In-run deduplication**: each unique URL is checked once per crawl, even if it appears on many
    pages (e.g. navigation/footer links).
  - **Between-run cache** (opt-in): external links confirmed healthy can be skipped on the next run

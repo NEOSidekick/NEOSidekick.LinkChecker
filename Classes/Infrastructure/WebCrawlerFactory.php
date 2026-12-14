@@ -35,6 +35,12 @@ class WebCrawlerFactory
     protected $concurrency;
 
     /**
+     * @Flow\InjectConfiguration(path="delayBetweenRequests")
+     * @var int|null
+     */
+    protected $delayBetweenRequests;
+
+    /**
      * @Flow\InjectConfiguration(path="ignoreRobots")
      * @var bool|null
      */
@@ -74,6 +80,11 @@ class WebCrawlerFactory
         // existing installations keep their behaviour.
         $concurrency = $this->settings['concurrency'] ?? $this->concurrency;
         $crawler->setConcurrency(is_numeric($concurrency) && (int)$concurrency >= 0 ? (int)$concurrency : 10);
+
+        $delayBetweenRequests = (int)$this->delayBetweenRequests;
+        if ($delayBetweenRequests > 0) {
+            $crawler->setDelayBetweenRequests($delayBetweenRequests);
+        }
 
         if ($this->settings['ignoreRobots'] ?? $this->ignoreRobots ?? true) {
             $crawler->ignoreRobots();
@@ -346,7 +357,8 @@ class WebCrawlerFactory
 
     /**
      * Throttle requests to external hosts to at most N per second so a host that appears on many
-     * pages is not hammered. The site's own host is governed by the global concurrency instead.
+     * pages is not hammered. The site's own host is governed by `concurrency` and
+     * `delayBetweenRequests` instead.
      * Uses Guzzle's non-blocking delay option so the concurrent request pool keeps flowing.
      */
     private function createPerHostRateLimitMiddleware(string $baseHost, float $requestsPerSecond): callable

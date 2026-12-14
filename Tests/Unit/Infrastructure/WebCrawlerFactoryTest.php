@@ -19,18 +19,21 @@ class WebCrawlerFactoryTest extends UnitTestCase
     public static function crawlerSettings(): iterable
     {
         yield 'documented top-level settings' => [
-            ['concurrency' => 2, 'ignoreRobots' => false],
+            ['concurrency' => 2, 'delayBetweenRequests' => 250, 'ignoreRobots' => false],
             2,
+            250000,
             true,
         ];
         yield 'clientOptions take precedence over the top-level settings' => [
             ['concurrency' => 10, 'ignoreRobots' => true, 'settings' => ['concurrency' => 3, 'ignoreRobots' => false]],
             3,
+            0,
             true,
         ];
         yield 'no settings' => [
             [],
             10,
+            0,
             false,
         ];
     }
@@ -39,7 +42,7 @@ class WebCrawlerFactoryTest extends UnitTestCase
      * @test
      * @dataProvider crawlerSettings
      */
-    public function crawlerIsConfiguredFromSettings(array $settings, int $expectedConcurrency, bool $expectedToRespectRobots): void
+    public function crawlerIsConfiguredFromSettings(array $settings, int $expectedConcurrency, int $expectedDelayInMicroseconds, bool $expectedToRespectRobots): void
     {
         $factory = new WebCrawlerFactory();
         foreach ($settings as $propertyName => $value) {
@@ -49,6 +52,7 @@ class WebCrawlerFactoryTest extends UnitTestCase
         $crawler = $factory->createCrawler(new CrawlAllUrls(), $this->createMock(CrawlObserver::class));
 
         self::assertSame($expectedConcurrency, ObjectAccess::getProperty($crawler, 'concurrency', true));
+        self::assertSame($expectedDelayInMicroseconds, $crawler->getDelayBetweenRequests());
         self::assertSame($expectedToRespectRobots, $crawler->mustRespectRobots());
     }
 
