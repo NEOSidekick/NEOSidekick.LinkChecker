@@ -19,6 +19,9 @@ class CrawlQueueService
 {
     private const DELAY_THRESHOLD = 300;
 
+    /** @Flow\InjectConfiguration(path="backend.enableManualChecks") */
+    protected bool $enableManualChecks = true;
+
     /** @Flow\Inject */
     protected JobManager $jobManager;
 
@@ -65,6 +68,17 @@ class CrawlQueueService
     public function getStatus(): array
     {
         $lastSuccess = $this->cache->get('lastSuccess');
+        $lastCheck = is_int($lastSuccess) ? (new \DateTimeImmutable())->setTimestamp($lastSuccess) : null;
+        if (!$this->enableManualChecks) {
+            return [
+                'state' => 'disabled',
+                'active' => false,
+                'canQueue' => false,
+                'minutes' => 0,
+                'lastSuccess' => $lastCheck,
+            ];
+        }
+
         $minutes = 0;
         try {
             $queue = $this->queueManager->getQueue(CrawlLinksJob::QUEUE_NAME);
@@ -99,7 +113,7 @@ class CrawlQueueService
             'active' => in_array($state, ['waiting', 'running', 'retrying', 'delayed'], true),
             'canQueue' => in_array($state, ['ready', 'failed'], true),
             'minutes' => $minutes,
-            'lastSuccess' => is_int($lastSuccess) ? (new \DateTimeImmutable())->setTimestamp($lastSuccess) : null,
+            'lastSuccess' => $lastCheck,
         ];
     }
 

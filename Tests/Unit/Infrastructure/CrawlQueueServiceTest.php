@@ -38,6 +38,26 @@ class CrawlQueueServiceTest extends UnitTestCase
         $this->inject($this->service, 'jobManager', $this->jobs);
     }
 
+    public function testDisabledManualChecksKeepTheLastSuccessfulCheckWithoutAccessingTheQueue(): void
+    {
+        $manager = $this->createMock(QueueManager::class);
+        $manager->expects(self::never())->method('getQueue');
+        $this->inject($this->service, 'queueManager', $manager);
+        $this->inject($this->service, 'enableManualChecks', false);
+        $this->jobs->expects(self::never())->method('queue');
+
+        self::assertNull($this->service->getStatus()['lastSuccess']);
+        $this->service->recordResult(true);
+        $this->service->recordResult(false);
+        $status = $this->service->getStatus();
+
+        self::assertSame('disabled', $status['state']);
+        self::assertFalse($status['active']);
+        self::assertFalse($status['canQueue']);
+        self::assertNotNull($status['lastSuccess']);
+        self::assertFalse($this->service->queueCrawl());
+    }
+
     public function testMissingQueueDoesNotPreventReadingPreviousResults(): void
     {
         $this->queue->method('countReady')->willThrowException(new \RuntimeException('Missing table'));
