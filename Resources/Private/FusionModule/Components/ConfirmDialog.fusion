@@ -1,0 +1,12 @@
+prototype(NEOSidekick.LinkChecker:Component.ConfirmDialog) < prototype(Neos.Fusion:Component) {
+    renderer = afx`
+        <dialog class="link-checker-confirm" aria-labelledby="link-checker-confirm-title">
+            <h2 id="link-checker-confirm-title" class="link-checker-confirm__title"></h2>
+            <p class="link-checker-confirm__message"></p>
+            <div class="link-checker-confirm__actions">
+                <button type="button" class="neos-button link-checker-confirm__cancel">{I18n.translate('NEOSidekick.LinkChecker:Modules:confirm.cancel')}</button>
+                <button type="button" class="neos-button neos-button-primary link-checker-confirm__submit"></button>
+            </div>
+        </dialog>
+    `
+}

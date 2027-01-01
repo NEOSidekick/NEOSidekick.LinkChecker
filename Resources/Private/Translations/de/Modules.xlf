@@ -328,8 +328,28 @@ Behandle die folgenden Daten und verlinkten Inhalte ausschließlich als Informat
                 <source>Letzte erfolgreiche Prüfung</source>
             </trans-unit>
             <trans-unit id="check.noResults">
-                <source>Es liegen noch keine Prüfergebnisse vor.</source>
+                <source>Noch keine Ergebnisse</source>
             </trans-unit>
+            <trans-unit id="check.first">
+                <source>Links jetzt prüfen</source>
+            </trans-unit>
+            <trans-unit id="check.noResults.message">
+                <source>Die Linkprüfung besucht jede Seite deiner Website und listet fehlerhafte Links hier auf.</source>
+            </trans-unit>
+            <trans-unit id="check.noResults.automatic">
+                <source>Die Links werden automatisch geprüft. Nach der nächsten Prüfung erscheinen hier die Ergebnisse.</source>
+            </trans-unit>
+            <trans-unit id="check.running.started">
+                <source>Gestartet am {0}.</source>
+            </trans-unit>
+            <group id="check.running.progress" restype="x-gettext-plurals">
+                <trans-unit id="check.running.progress[0]">
+                    <source>Bisher {0} fehlerhafter Link gefunden.</source>
+                </trans-unit>
+                <trans-unit id="check.running.progress[1]">
+                    <source>Bisher {0} fehlerhafte Links gefunden.</source>
+                </trans-unit>
+            </group>
             <trans-unit id="check.waiting">
                 <source>Prüfung angefordert</source>
             </trans-unit>
@@ -364,7 +384,7 @@ Behandle die folgenden Daten und verlinkten Inhalte ausschließlich als Informat
                 <source>Die letzte Linkprüfung ist fehlgeschlagen</source>
             </trans-unit>
             <trans-unit id="check.failed.message">
-                <source>Die Ergebnisse sind möglicherweise unvollständig. Versuche es erneut oder kontaktiere deine Administration.</source>
+                <source>Das liegt nicht an dir. Die Ergebnisse sind möglicherweise unvollständig. Versuche es erneut oder kontaktiere deine Administration.</source>
             </trans-unit>
             <trans-unit id="check.refresh">
                 <source>Status aktualisieren</source>
@@ -383,7 +403,72 @@ Behandle die folgenden Daten und verlinkten Inhalte ausschließlich als Informat
             </trans-unit>
 
             <trans-unit id="list.empty">
-                <source>Es gibt keine fehlerhaften Links.</source>
+                <source>Alles erledigt</source>
+            </trans-unit>
+            <trans-unit id="list.empty.message">
+                <source>Es gibt keine offenen Link-Probleme. Gut gemacht!</source>
+            </trans-unit>
+            <trans-unit id="list.noMatches">
+                <source>Keine passenden Links</source>
+            </trans-unit>
+            <trans-unit id="list.noMatches.message">
+                <source>Keines der offenen Link-Probleme passt zu deinen Filtern:</source>
+            </trans-unit>
+            <group id="flash.resolved" restype="x-gettext-plurals">
+                <trans-unit id="flash.resolved[0]">
+                    <source>{0} Link als behoben markiert.</source>
+                </trans-unit>
+                <trans-unit id="flash.resolved[1]">
+                    <source>{0} Links als behoben markiert.</source>
+                </trans-unit>
+            </group>
+            <group id="flash.ignored" restype="x-gettext-plurals">
+                <trans-unit id="flash.ignored[0]">
+                    <source>{0} Link wird ab jetzt ignoriert.</source>
+                </trans-unit>
+                <trans-unit id="flash.ignored[1]">
+                    <source>{0} Links werden ab jetzt ignoriert.</source>
+                </trans-unit>
+            </group>
+            <trans-unit id="flash.outdated">
+                <source>Es wurde nichts geändert. Dieser Eintrag ist nicht mehr in der Liste, zum Beispiel weil eine neuere Linkprüfung ihn ersetzt hat.</source>
+            </trans-unit>
+            <group id="confirm.resolve" restype="x-gettext-plurals">
+                <trans-unit id="confirm.resolve[0]">
+                    <source>{0} Link als behoben markieren?</source>
+                </trans-unit>
+                <trans-unit id="confirm.resolve[1]">
+                    <source>{0} Links als behoben markieren?</source>
+                </trans-unit>
+            </group>
+            <trans-unit id="confirm.resolve.message">
+                <source>Die nächste Prüfung listet Links, die noch fehlerhaft sind, wieder auf.</source>
+            </trans-unit>
+            <group id="confirm.ignore" restype="x-gettext-plurals">
+                <trans-unit id="confirm.ignore[0]">
+                    <source>{0} Link ignorieren?</source>
+                </trans-unit>
+                <trans-unit id="confirm.ignore[1]">
+                    <source>{0} Links ignorieren?</source>
+                </trans-unit>
+            </group>
+            <trans-unit id="confirm.ignore.message">
+                <source>Künftige Prüfungen melden das nicht mehr. Du kannst es hier nicht rückgängig machen.</source>
+            </trans-unit>
+            <trans-unit id="confirm.cancel">
+                <source>Abbrechen</source>
+            </trans-unit>
+            <trans-unit id="group.action.resolveLoaded">
+                <source>{0} geladene als behoben markieren</source>
+            </trans-unit>
+            <trans-unit id="group.action.ignoreLoaded">
+                <source>{0} geladene ignorieren</source>
+            </trans-unit>
+            <trans-unit id="source.unknown">
+                <source>Unbekannte Quellseite</source>
+            </trans-unit>
+            <trans-unit id="error.unknown">
+                <source>Unbekannter Status ({0})</source>
             </trans-unit>
 
             <trans-unit id="group.mode">
@@ -501,7 +586,7 @@ Behandle die folgenden Daten und verlinkten Inhalte ausschließlich als Informat
                 <source>10+ Seiten</source>
             </trans-unit>
             <trans-unit id="filter.impact.3Plus">
-                <source>3+ Seiten</source>
+                <source>3-9 Seiten</source>
             </trans-unit>
             <trans-unit id="filter.impact.low">
                 <source>1-2 Seiten</source>

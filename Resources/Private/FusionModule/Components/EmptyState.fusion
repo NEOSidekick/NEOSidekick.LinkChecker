@@ -1,0 +1,15 @@
+prototype(NEOSidekick.LinkChecker:Component.EmptyState) < prototype(Neos.Fusion:Component) {
+    icon = null
+    title = ''
+    message = ''
+    content = ''
+
+    renderer = afx`
+        <div class="link-checker-empty-state">
+            <i class={'link-checker-empty-state__icon ' + props.icon} aria-hidden="true"></i>
+            <h2 class="link-checker-empty-state__title">{props.title}</h2>
+            <p class="link-checker-empty-state__message">{props.message}</p>
+            {props.content}
+        </div>
+    `
+}

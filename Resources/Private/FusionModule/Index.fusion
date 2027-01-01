@@ -1,6 +1,6 @@
 NEOSidekick.LinkChecker.Backend.ModuleController {
     index = afx`
         <NEOSidekick.LinkChecker:Component.FlashMessages flashMessages={flashMessages}/>
-        <NEOSidekick.LinkChecker:Backend.Module.Index queueStatus={queueStatus} groupedLinks={groupedLinks} progress={progress} hasPreviousResults={hasPreviousResults}/>
+        <NEOSidekick.LinkChecker:Backend.Module.Index queueStatus={queueStatus} groupedLinks={groupedLinks} progress={progress} hasPreviousResults={hasPreviousResults} foundSoFar={foundSoFar}/>
     `
 }

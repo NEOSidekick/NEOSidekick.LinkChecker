@@ -120,6 +120,7 @@ class LinkCheckRunner
     public function crawl(bool $withNotification = false, bool $onlyChanged = false): void
     {
         $success = false;
+        $this->crawlQueueService->recordStart();
         try {
             $this->legacyHackPrettyUrls();
             $domainsToCrawl = $this->findDomainsToCrawl();

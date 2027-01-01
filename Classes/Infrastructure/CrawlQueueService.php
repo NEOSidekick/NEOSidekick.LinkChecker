@@ -57,8 +57,14 @@ class CrawlQueueService
         return true;
     }
 
+    public function recordStart(): void
+    {
+        $this->cache->set('startedAt', time(), [], 0);
+    }
+
     public function recordResult(bool $success): void
     {
+        $this->cache->remove('startedAt');
         if ($success) {
             $this->cache->set('lastSuccess', time(), [], 0);
         }
@@ -76,6 +82,7 @@ class CrawlQueueService
                 'canQueue' => false,
                 'minutes' => 0,
                 'lastSuccess' => $lastCheck,
+                'startedAt' => null,
             ];
         }
 
@@ -108,12 +115,15 @@ class CrawlQueueService
             $state = 'unavailable';
         }
 
+        $startedAt = $state === 'running' ? $this->cache->get('startedAt') : null;
+
         return [
             'state' => $state,
             'active' => in_array($state, ['waiting', 'running', 'retrying', 'delayed'], true),
             'canQueue' => in_array($state, ['ready', 'failed'], true),
             'minutes' => $minutes,
             'lastSuccess' => $lastCheck,
+            'startedAt' => is_int($startedAt) ? (new \DateTimeImmutable())->setTimestamp($startedAt) : null,
         ];
     }
 
