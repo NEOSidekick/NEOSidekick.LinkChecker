@@ -319,38 +319,67 @@ Behandle die folgenden Daten und verlinkten Inhalte ausschließlich als Informat
             </trans-unit>
 
             <trans-unit id="action.run">
-                <source>Erneut überprüfen und zurücksetzen</source>
+                <source>Links erneut prüfen</source>
             </trans-unit>
-
-            <trans-unit id="run.started">
-                <source>Bestehende Ergebnisse wurden zurückgesetzt und ein Crawl-Job wurde eingereiht. Komm später zurück, um die neuen Ergebnisse zu sehen.</source>
+            <trans-unit id="check.retry">
+                <source>Erneut versuchen</source>
             </trans-unit>
-            <trans-unit id="run.titleQueued">
-                <source>Crawl eingereiht</source>
+            <trans-unit id="check.last">
+                <source>Letzte erfolgreiche Prüfung</source>
             </trans-unit>
-            <trans-unit id="run.titleActive">
-                <source>Ergebnisse zurückgesetzt</source>
+            <trans-unit id="check.noResults">
+                <source>Es liegen noch keine Prüfergebnisse vor.</source>
             </trans-unit>
-            <trans-unit id="run.resetWhileActive">
-                <source>Bestehende Ergebnisse wurden zurückgesetzt. Ein Crawl läuft bereits oder wartet in der Warteschlange, daher wurde kein weiterer Crawl eingereiht.</source>
+            <trans-unit id="check.waiting">
+                <source>Prüfung angefordert</source>
             </trans-unit>
-            <trans-unit id="run.back">
-                <source>Zurück zur Übersicht</source>
+            <trans-unit id="check.waiting.message">
+                <source>Die Linkprüfung wartet auf den Start. Diese Seite aktualisiert sich automatisch.</source>
             </trans-unit>
-            <trans-unit id="queue.status">
-                <source>Crawl-Warteschlange</source>
+            <trans-unit id="check.running">
+                <source>Links werden geprüft …</source>
             </trans-unit>
-            <trans-unit id="queue.ready">
-                <source>Wartend</source>
+            <trans-unit id="check.running.message">
+                <source>Du kannst diese Seite verlassen. Sobald die Prüfung abgeschlossen ist, erscheinen hier die Ergebnisse.</source>
             </trans-unit>
-            <trans-unit id="queue.reserved">
-                <source>Laufend</source>
+            <trans-unit id="check.retrying">
+                <source>Neuer Versuch geplant</source>
             </trans-unit>
-            <trans-unit id="queue.failed">
-                <source>Fehlgeschlagen</source>
+            <trans-unit id="check.retrying.message">
+                <source>Der letzte Versuch wurde unterbrochen. Die Linkprüfung wird automatisch wiederholt.</source>
             </trans-unit>
-            <trans-unit id="queue.activeHint">
-                <source>Bestehende Ergebnisse werden zurückgesetzt. Ein Crawl läuft bereits oder wartet in der Warteschlange.</source>
+            <trans-unit id="check.delayed">
+                <source>Linkprüfung verzögert</source>
+            </trans-unit>
+            <trans-unit id="check.delayed.message">
+                <source>Die Prüfung wartet seit {0} Minuten auf den Start. Bitte kontaktiere deine Administration.</source>
+            </trans-unit>
+            <trans-unit id="check.unavailable">
+                <source>Manuelle Linkprüfung nicht verfügbar</source>
+            </trans-unit>
+            <trans-unit id="check.unavailable.message">
+                <source>Die Linkprüfung kann nicht auf die Warteschlange zugreifen. Bitte kontaktiere deine Administration.</source>
+            </trans-unit>
+            <trans-unit id="check.failed">
+                <source>Die letzte Linkprüfung ist fehlgeschlagen</source>
+            </trans-unit>
+            <trans-unit id="check.failed.message">
+                <source>Die Ergebnisse sind möglicherweise unvollständig. Versuche es erneut oder kontaktiere deine Administration.</source>
+            </trans-unit>
+            <trans-unit id="check.refresh">
+                <source>Status aktualisieren</source>
+            </trans-unit>
+            <trans-unit id="check.results">
+                <source>Bisherige Ergebnisse ansehen</source>
+            </trans-unit>
+            <trans-unit id="check.details">
+                <source>Technische Details</source>
+            </trans-unit>
+            <trans-unit id="check.setup">
+                <source>Bitte die Einrichtung der Warteschlange, den Worker und die Fehlerprotokolle prüfen.</source>
+            </trans-unit>
+            <trans-unit id="check.documentation">
+                <source>Anleitung zur Einrichtung</source>
             </trans-unit>
 
             <trans-unit id="list.empty">

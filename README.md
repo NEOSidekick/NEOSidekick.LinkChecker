@@ -115,6 +115,15 @@ Doctrine-backed queue named `NEOSidekick.LinkChecker.Crawl` and stores its messa
 `neosidekick_linkchecker_jobqueue_crawl`. When the worker starts a backend-triggered crawl, it first
 removes all non-ignored previous findings and then runs the normal crawl command.
 
+The module checks that the queue can be read before offering a manual check. Flowpack does
+not report whether a worker is listening. If a job waits five minutes after the module first
+sees it eligible for pickup, the module asks the editor to contact an administrator. A scheduled
+retry starts a new timer when it becomes eligible. The progress screen refreshes every ten seconds.
+
+The last successful full check (including `./flow checklinks:crawl`) and the waiting timer use
+`NEOSidekick_LinkChecker_CrawlState`. Share this cache between the worker and the backend when
+they run on different hosts. Clearing it resets the timer and removes the last check timestamp.
+
 After installing the package, initialize the queue once:
 
 ```bash

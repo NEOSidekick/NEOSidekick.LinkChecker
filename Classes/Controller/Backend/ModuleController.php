@@ -89,9 +89,26 @@ class ModuleController extends AbstractModuleController
         string $statusCode = 'all',
         string $impact = ResultItemGroupingService::IMPACT_ALL,
         int $limit = 0,
-        bool $highImpactOnly = false
+        bool $highImpactOnly = false,
+        bool $showResults = false,
+        bool $submissionFailed = false
     ): void
     {
+        $status = $this->crawlQueueService->getStatus();
+        if ($submissionFailed && $status['canQueue']) {
+            $status['state'] = 'unavailable';
+            $status['canQueue'] = false;
+        }
+        $this->view->assign('queueStatus', $status);
+        if ($status['active']) {
+            $hasPreviousResults = $status['state'] !== 'running'
+                && $this->backendStatisticsService->create()['totalRows'] > 0;
+            if (!$showResults || !$hasPreviousResults) {
+                $this->view->assignMultiple(['progress' => true, 'hasPreviousResults' => $hasPreviousResults]);
+                return;
+            }
+        }
+
         $limit = $this->normalizeResultLimit($limit);
         $statistics = $this->backendStatisticsService->create();
         $activeImpact = $highImpactOnly && $impact === ResultItemGroupingService::IMPACT_ALL
@@ -139,7 +156,6 @@ class ModuleController extends AbstractModuleController
                 $assistantBatch
             ),
             'flashMessages' => $flashMessages,
-            'queueStatus' => $this->crawlQueueService->getStatus(),
         ]);
     }
 
@@ -393,6 +409,7 @@ class ModuleController extends AbstractModuleController
         return '?' . http_build_query([
             'moduleArguments' => [
                 '@action' => 'index',
+                'showResults' => $this->request->hasArgument('showResults') ? 1 : null,
                 'groupBy' => $arguments['groupBy'] ?? ResultItemGroupingService::MODE_TARGET,
                 'targetType' => $arguments['targetType'] ?? 'all',
                 'domain' => $arguments['domain'] ?? 'all',
@@ -590,7 +607,11 @@ class ModuleController extends AbstractModuleController
 
     public function runAction(): void
     {
-        $this->view->assign('queueStatus', $this->crawlQueueService->resetResultsAndQueueCrawl());
+        if ($this->request->getHttpRequest()->getMethod() !== 'POST') {
+            $this->throwStatus(405, 'Method Not Allowed');
+        }
+        $submitted = $this->crawlQueueService->queueCrawl();
+        $this->redirect('index', null, null, $submitted ? [] : ['submissionFailed' => true]);
     }
 
     public function deleteAction(ResultItem $resultItem): void

@@ -4,7 +4,7 @@ NEOSidekick_LinkChecker_LinkTarget:
   frontend: Neos\Cache\Frontend\VariableFrontend
   backend: Neos\Cache\Backend\FileBackend
 
-# Stores the timestamp of the last completed incremental node crawl per site/dimension.
+# Tracks incremental node crawls, the last full check and the current queue attempt.
 NEOSidekick_LinkChecker_CrawlState:
   frontend: Neos\Cache\Frontend\VariableFrontend
   backend: Neos\Cache\Backend\FileBackend

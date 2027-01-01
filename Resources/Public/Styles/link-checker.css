@@ -1076,19 +1076,16 @@
     white-space: normal;
 }
 
-.neos .link-checker-queue-status,
-.neos .link-checker-run-status {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    color: #adadad;
-    font-size: 12px;
-}
-
 .neos .link-checker-queue-status {
     order: 2;
-    align-items: center;
-    margin: 0;
+    color: #bdbdbd;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.neos .link-checker-footer button:disabled {
+    opacity: .7;
+    cursor: default;
 }
 
 .neos .link-checker-footer__credit {
@@ -1111,95 +1108,106 @@
     outline: 2px solid #64aed4;
 }
 
-.neos .link-checker-run-status {
-    margin-top: 12px;
-    margin-bottom: 12px;
-}
-
-.link-checker-run-page {
-    max-width: 960px;
-    padding: 32px 0 0;
-}
-
-.link-checker-run-panel {
+.neos .link-checker-run-panel {
     display: grid;
-    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-columns: 44px minmax(0, 1fr);
     gap: 18px;
-    align-items: start;
-    padding: 22px 24px;
-    background: #262626;
+    padding: 24px;
+    margin: 4px 0 20px;
+    background: #29333a;
+    border-radius: 4px;
+    border-left: 4px solid #00adee;
 }
 
-.link-checker-run-panel__icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    color: #fff;
-    background: #00adee;
-}
-
-.link-checker-run-panel__icon--active {
-    background: #ff8700;
-}
-
-.link-checker-run-panel__title {
-    margin: 0 0 8px;
-    color: #fff;
+.neos .link-checker-run-panel__icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: #193e50;
+    color: #6cd4ff;
+    border-radius: 50%;
     font-size: 20px;
-    font-weight: 600;
-    line-height: 1.25;
 }
 
-.link-checker-run-panel__message {
-    max-width: 820px;
+.neos .link-checker-run-panel--warning {
+    background: #393328;
+    border-left-color: #ffcd56;
+}
+
+.neos .link-checker-run-panel--warning .link-checker-run-panel__icon {
+    background: #503f20;
+    color: #ffcd56;
+}
+
+.neos .link-checker-run-panel__title {
+    margin: 0 0 5px;
+    font-size: 18px;
+    line-height: 1.35;
+    font-weight: 600;
+}
+
+.neos .link-checker-run-panel p {
     margin: 0;
-    color: #d8d8d8;
-    font-size: 15px;
-    line-height: 1.45;
+    color: #e0e0e0;
+    line-height: 1.6;
 }
 
-.link-checker-run-status {
-    align-items: center;
-    gap: 8px;
-    margin-top: 18px;
-}
-
-.link-checker-run-status__label {
-    margin-right: 4px;
-    color: #d8d8d8;
-    font-weight: 600;
-}
-
-.link-checker-run-status__item {
-    padding: 5px 9px;
-    color: #cfcfcf;
-    background: rgba(255, 255, 255, .07);
-}
-
-.link-checker-run-status__item strong {
-    color: #fff;
-    font-weight: 700;
-}
-
-.link-checker-run-panel__actions {
+.neos .link-checker-run-panel__actions {
     display: flex;
-    margin-top: 30px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.neos .link-checker-run-panel summary {
+    cursor: pointer;
+    color: #ffdc8c;
+}
+
+.neos .link-checker-run-panel details[open] {
+    width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.neos .link-checker-run-panel code {
+    display: block;
+    margin: 6px 0;
+    color: #fff;
+    white-space: normal;
 }
 
 /* ===== Responsive ====================================================== */
 
-@media (max-width: 980px) {
-    .link-checker-run-page {
-        padding-top: 20px;
-    }
-
-    .link-checker-run-panel {
+@media (max-width: 640px) {
+    .neos .link-checker-run-panel {
         grid-template-columns: 1fr;
-        padding: 20px;
+        padding: 16px;
+        gap: 12px;
     }
 
+    .link-checker-footer.neos-footer {
+        gap: 8px;
+        padding: 10px 14px !important;
+    }
+
+    .neos .link-checker-queue-status:not(:first-child) {
+        order: 4;
+        width: 100%;
+    }
+
+    .neos .link-checker-queue-status:first-child {
+        flex: 1;
+    }
+
+    .neos .link-checker-footer__credit img {
+        width: 90px;
+        height: auto;
+    }
+}
+
+@media (max-width: 980px) {
     .link-checker-groups .link-checker-workspace {
         grid-template-columns: 1fr;
         gap: 16px;

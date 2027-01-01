@@ -5,76 +5,113 @@ declare(strict_types=1);
 namespace NEOSidekick\LinkChecker\Infrastructure;
 
 use Flowpack\JobQueue\Common\Job\JobManager;
+use Flowpack\JobQueue\Common\Queue\Message;
 use Flowpack\JobQueue\Common\Queue\QueueManager;
-use NEOSidekick\LinkChecker\Domain\Model\ResultItemRepositoryInterface;
 use NEOSidekick\LinkChecker\Job\CrawlLinksJob;
+use Neos\Cache\Frontend\VariableFrontend;
 use Neos\Flow\Annotations as Flow;
-use Neos\Flow\Persistence\PersistenceManagerInterface;
+use Neos\Flow\Cache\CacheManager;
 
 /**
  * @Flow\Scope("singleton")
  */
 class CrawlQueueService
 {
-    /**
-     * @var ResultItemRepositoryInterface
-     * @Flow\Inject
-     */
-    protected $resultItemRepository;
+    private const DELAY_THRESHOLD = 300;
 
-    /**
-     * @var JobManager
-     * @Flow\Inject
-     */
-    protected $jobManager;
+    /** @Flow\Inject */
+    protected JobManager $jobManager;
 
-    /**
-     * @var QueueManager
-     * @Flow\Inject
-     */
-    protected $queueManager;
+    /** @Flow\Inject */
+    protected QueueManager $queueManager;
 
-    /**
-     * @var PersistenceManagerInterface
-     * @Flow\Inject
-     */
-    protected $persistenceManager;
+    /** @Flow\Inject */
+    protected CacheManager $cacheManager;
 
-    public function resetResultsAndQueueCrawl(): array
+    protected VariableFrontend $cache;
+
+    public function initializeObject(): void
     {
-        $this->resultItemRepository->removeAllNonIgnored();
-        $this->persistenceManager->persistAll();
+        $this->cache = $this->cacheManager->getCache('NEOSidekick_LinkChecker_CrawlState');
+    }
 
-        $status = $this->getStatus();
-        if ($status['active'] === 0) {
-            $this->jobManager->queue(CrawlLinksJob::QUEUE_NAME, new CrawlLinksJob(false, false, false));
-
-            return $this->getStatus() + [
-                'queued' => true,
-                'reset' => true,
-            ];
+    public function queueCrawl(): bool
+    {
+        if (!$this->getStatus()['canQueue']) {
+            return false;
         }
 
-        return $status + [
-            'queued' => false,
-            'reset' => true,
-        ];
+        // A new job can fail in the worker before the crawler gets to record its result.
+        $this->cache->remove('lastCheckFailed');
+        try {
+            $this->jobManager->queue(CrawlLinksJob::QUEUE_NAME, new CrawlLinksJob());
+        } catch (\Exception $exception) {
+            return false;
+        }
+
+        // Start measuring immediately, even if the editor leaves before the next page load.
+        $this->getStatus();
+        return true;
+    }
+
+    public function recordResult(bool $success): void
+    {
+        if ($success) {
+            $this->cache->set('lastSuccess', time(), [], 0);
+        }
+        $this->cache->set('lastCheckFailed', (int)!$success, [], 0);
     }
 
     public function getStatus(): array
     {
-        $queue = $this->queueManager->getQueue(CrawlLinksJob::QUEUE_NAME);
-        $ready = $queue->countReady();
-        $reserved = $queue->countReserved();
-        $failed = $queue->countFailed();
+        $lastSuccess = $this->cache->get('lastSuccess');
+        $minutes = 0;
+        try {
+            $queue = $this->queueManager->getQueue(CrawlLinksJob::QUEUE_NAME);
+            $ready = $queue->countReady();
+            if ($queue->countReserved() > 0) {
+                $state = 'running';
+            } elseif ($ready > 0) {
+                // Doctrine counts scheduled retries as ready, but peek only exposes eligible jobs.
+                $message = $queue->peek(1)[0] ?? null;
+                if ($message === null) {
+                    $state = 'retrying';
+                } else {
+                    $seconds = $this->eligibleSeconds($message);
+                    $minutes = intdiv($seconds, 60);
+                    $state = $seconds >= self::DELAY_THRESHOLD ? 'delayed' : 'waiting';
+                }
+            } else {
+                // Failed messages are retained even after a later check succeeds.
+                $failed = $this->cache->get('lastCheckFailed');
+                if ($failed === false) {
+                    $failed = $queue->countFailed() > 0;
+                }
+                $state = $failed ? 'failed' : 'ready';
+            }
+        } catch (\Exception $exception) {
+            // Missing queue infrastructure must not make the stored findings inaccessible.
+            $state = 'unavailable';
+        }
 
         return [
-            'ready' => $ready,
-            'reserved' => $reserved,
-            'failed' => $failed,
-            'active' => $ready + $reserved,
-            'total' => $ready + $reserved + $failed,
-            'canQueue' => $ready + $reserved === 0,
+            'state' => $state,
+            'active' => in_array($state, ['waiting', 'running', 'retrying', 'delayed'], true),
+            'canQueue' => in_array($state, ['ready', 'failed'], true),
+            'minutes' => $minutes,
+            'lastSuccess' => is_int($lastSuccess) ? (new \DateTimeImmutable())->setTimestamp($lastSuccess) : null,
         ];
+    }
+
+    private function eligibleSeconds(Message $message): int
+    {
+        $key = $message->getIdentifier() . ':' . $message->getNumberOfReleases();
+        $wait = $this->cache->get('eligibleJob');
+        if (($wait['key'] ?? null) !== $key) {
+            $this->cache->set('eligibleJob', ['key' => $key, 'since' => time()], [], 0);
+            return 0;
+        }
+
+        return max(0, time() - $wait['since']);
     }
 }

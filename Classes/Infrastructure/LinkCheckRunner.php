@@ -22,6 +22,9 @@ use Psr\Http\Message\UriInterface;
  */
 class LinkCheckRunner
 {
+    /** @Flow\Inject */
+    protected CrawlQueueService $crawlQueueService;
+
     /**
      * @var Translator
      * @Flow\Inject
@@ -104,6 +107,7 @@ class LinkCheckRunner
     {
         if ($keepIgnored) {
             $this->resultItemRepository->removeAllNonIgnored();
+            $this->persistenceManager->persistAll();
             return;
         }
 
@@ -115,10 +119,15 @@ class LinkCheckRunner
      */
     public function crawl(bool $withNotification = false, bool $onlyChanged = false): void
     {
-        $this->legacyHackPrettyUrls();
-        $domainsToCrawl = $this->findDomainsToCrawl();
-        $this->crawlNodesForDomains($domainsToCrawl, $onlyChanged);
-        $this->crawlExternalLinksForDomains($domainsToCrawl);
+        $success = false;
+        try {
+            $this->legacyHackPrettyUrls();
+            $domainsToCrawl = $this->findDomainsToCrawl();
+            $this->crawlNodesForDomains($domainsToCrawl, $onlyChanged);
+            $success = $this->crawlExternalLinksForDomains($domainsToCrawl);
+        } finally {
+            $this->crawlQueueService->recordResult($success);
+        }
         $this->sendNotificationIfRequested($withNotification, $domainsToCrawl);
     }
 
@@ -212,9 +221,10 @@ class LinkCheckRunner
     /**
      * @param Domain[] $domainsToCrawl
      */
-    private function crawlExternalLinksForDomains(array $domainsToCrawl): void
+    private function crawlExternalLinksForDomains(array $domainsToCrawl): bool
     {
         $crawlProfile = new CrawlNonExcludedUrls();
+        $success = true;
 
         foreach ($domainsToCrawl as $domainToCrawl) {
             $crawlObserver = new LogAndPersistResultCrawlObserver();
@@ -231,9 +241,10 @@ class LinkCheckRunner
                 } catch (OriginUrlException $originUrlException) {
                     $this->output->outputFormatted("<error>{$originUrlException->getMessage()}</error>");
                     $this->output->outputFormatted("<error>The configured site domain $url could not be reached, please check if the URL is correct.</error>");
-                    return;
+                    return false;
                 }
             } catch (\InvalidArgumentException $exception) {
+                $success = false;
                 $this->output->outputLine('ERROR:  ' . $exception->getMessage());
             } finally {
                 $this->persistenceManager->persistAll();
@@ -241,6 +252,7 @@ class LinkCheckRunner
                 gc_collect_cycles();
             }
         }
+        return $success;
     }
 
     /**
