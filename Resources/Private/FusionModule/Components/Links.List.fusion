@@ -138,7 +138,7 @@ prototype(NEOSidekick.LinkChecker:Component.Links.GroupedList) < prototype(Neos.
                         <ul class="link-checker-empty-state__filters">
                             <Neos.Fusion:Loop items={props.groupedLinks.activeFilters} itemName="filter">
                                 <li>
-                                    {I18n.translate('NEOSidekick.LinkChecker:Modules:' + filter.translationId)}: <strong>{String.htmlSpecialChars((filter.valueTranslationId ? I18n.translate('NEOSidekick.LinkChecker:Modules:' + filter.valueTranslationId) : null) || filter.value)}</strong>
+                                    {I18n.translate('NEOSidekick.LinkChecker:Modules:' + filter.translationId)}: <strong>{String.htmlSpecialChars((filter.valueTranslationId ? I18n.id(filter.valueTranslationId).source('Modules').package('NEOSidekick.LinkChecker').translate() : null) || filter.value)}</strong>
                                 </li>
                             </Neos.Fusion:Loop>
                         </ul>
