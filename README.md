@@ -108,6 +108,23 @@ Make sure the domains are also added in the "Sites Management"!
 
 Setup a cronjob e.g. daily to execute `./flow checklinks:crawl`.
 
+### Scheduled checks only
+
+Manual checks are enabled by default. If a cron job runs `./flow checklinks:crawl` and editors
+should only review findings, add the following to `Settings.yaml`:
+
+```yaml
+NEOSidekick:
+  LinkChecker:
+    backend:
+      enableManualChecks: false
+```
+
+The backend then skips the queue entirely. It hides the manual check button and shows the
+last successful check time when available. Editors can still review, mark and ignore findings.
+Scheduled CLI checks continue to work without a queue or worker. Disabling manual checks
+does not cancel jobs that have already been submitted.
+
 ### Backend module crawl queue
 
 The backend module starts crawls through `Flowpack.JobQueue.Common`. The package ships a 

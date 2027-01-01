@@ -62,6 +62,8 @@ NEOSidekick:
     excludeUrls: []
 
     backend:
+      # Disable on sites where only scheduled CLI checks should run.
+      enableManualChecks: true
       # Number of result rows the backend module loads on first page render and per "load more" step.
       resultLimit: 200
 
