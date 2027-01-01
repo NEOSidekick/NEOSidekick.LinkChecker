@@ -162,6 +162,20 @@ class ResultItemViewFactoryTest extends UnitTestCase
         );
     }
 
+    /** @test */
+    public function scriptUrisAreNeverOfferedAsLinks(): void
+    {
+        $view = $this->createFactory([])->create(
+            $this->createResultItem('javascript:alert(1)', 'JavaScript:alert(1)', null),
+            $this->createControllerContext()
+        );
+
+        self::assertSame('JavaScript:alert(1)', $view->getTargetLabel());
+        self::assertNull($view->getTargetUri());
+        self::assertSame('#', $view->getSourceFrontendUri());
+        self::assertNull($view->getSourceEditUri());
+    }
+
     /**
      * @param array<string, NodeData> $nodeDataByPath
      * @param array<string, string> $nodeUrisByContextPath
