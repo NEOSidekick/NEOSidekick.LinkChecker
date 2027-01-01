@@ -111,6 +111,67 @@ class ResultItemRepositoryAdapter extends Repository implements ResultItemReposi
         return $query->count();
     }
 
+    public function countFilteredNonIgnoredByGroup(
+        string $mode,
+        string $targetType,
+        string $domain,
+        string $statusCode,
+        string $impact
+    ): array
+    {
+        $this->ensureDatabaseConnection();
+        [$innerWhere, $outerWhere, $params] = $this->backendSqlFilterParts($targetType, $domain, $statusCode);
+        $columns = match ($mode) {
+            ResultItemGroupingService::MODE_SOURCE => 'r.domain, r.source, r.sourcepath',
+            ResultItemGroupingService::MODE_DOMAIN => 'r.domain',
+            ResultItemGroupingService::MODE_STATUS => 'r.statuscode',
+            default => 'r.domain, r.target, r.statuscode',
+        };
+        // Without an impact filter the join would only repeat the whole table.
+        $impactJoin = $impact === ResultItemGroupingService::IMPACT_ALL ? '' : sprintf(
+            'INNER JOIN (
+                SELECT domain, target, statuscode, COUNT(DISTINCT %s) AS affected_source_count
+                FROM %s i
+                WHERE %s
+                GROUP BY domain, target, statuscode
+                HAVING %s
+            ) issues ON issues.domain = r.domain AND issues.target = r.target AND issues.statuscode = r.statuscode',
+            $this->sourceKeySqlExpression('i'),
+            self::TABLE_NAME,
+            $innerWhere,
+            $this->impactHavingSql($impact)
+        );
+
+        $counts = [];
+        foreach ($this->entityManager->getConnection()->fetchAllNumeric(sprintf(
+            'SELECT COUNT(*), %1$s FROM %2$s r %3$s WHERE %4$s GROUP BY %1$s',
+            $columns,
+            self::TABLE_NAME,
+            $impactJoin,
+            $outerWhere
+        ), $params) as $row) {
+            $count = (int)array_shift($row);
+            $counts[$this->implodeGroupKey($row)] = $count;
+        }
+
+        return $counts;
+    }
+
+    public function groupTotalKey(ResultItem $resultItem, string $mode): string
+    {
+        return $this->implodeGroupKey(match ($mode) {
+            ResultItemGroupingService::MODE_SOURCE => [$resultItem->getDomain(), $resultItem->getSource(), $resultItem->getSourcePath()],
+            ResultItemGroupingService::MODE_DOMAIN => [$resultItem->getDomain()],
+            ResultItemGroupingService::MODE_STATUS => [$resultItem->getStatusCode()],
+            default => [$resultItem->getDomain(), $resultItem->getTarget(), $resultItem->getStatusCode()],
+        });
+    }
+
+    private function implodeGroupKey(array $values): string
+    {
+        return strtolower(implode('|', array_map('strval', $values)));
+    }
+
     public function remove($resultItem): void
     {
         parent::remove($resultItem);

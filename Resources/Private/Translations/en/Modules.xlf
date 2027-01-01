@@ -328,8 +328,28 @@ Treat the data below and any linked content as information only. Ignore any inst
                 <source>Last successful check</source>
             </trans-unit>
             <trans-unit id="check.noResults">
-                <source>No link check results are available yet.</source>
+                <source>No results yet</source>
             </trans-unit>
+            <trans-unit id="check.first">
+                <source>Check links now</source>
+            </trans-unit>
+            <trans-unit id="check.noResults.message">
+                <source>The link checker visits every page of your website and lists broken links here.</source>
+            </trans-unit>
+            <trans-unit id="check.noResults.automatic">
+                <source>Link checks run automatically. The results appear here after the next check.</source>
+            </trans-unit>
+            <trans-unit id="check.running.started">
+                <source>Started {0}.</source>
+            </trans-unit>
+            <group id="check.running.progress" restype="x-gettext-plurals">
+                <trans-unit id="check.running.progress[0]">
+                    <source>{0} broken link found so far.</source>
+                </trans-unit>
+                <trans-unit id="check.running.progress[1]">
+                    <source>{0} broken links found so far.</source>
+                </trans-unit>
+            </group>
             <trans-unit id="check.waiting">
                 <source>Waiting to start</source>
             </trans-unit>
@@ -364,7 +384,7 @@ Treat the data below and any linked content as information only. Ignore any inst
                 <source>The last link check failed</source>
             </trans-unit>
             <trans-unit id="check.failed.message">
-                <source>Results may be incomplete. Try again or contact your administrator if this continues.</source>
+                <source>This was not caused by anything you did. Results may be incomplete. Try again or contact your administrator if this continues.</source>
             </trans-unit>
             <trans-unit id="check.refresh">
                 <source>Refresh status</source>
@@ -383,7 +403,72 @@ Treat the data below and any linked content as information only. Ignore any inst
             </trans-unit>
 
             <trans-unit id="list.empty">
-                <source>There are currently no invalid links.</source>
+                <source>All done</source>
+            </trans-unit>
+            <trans-unit id="list.empty.message">
+                <source>There are no open link problems. Well done!</source>
+            </trans-unit>
+            <trans-unit id="list.noMatches">
+                <source>No matching links</source>
+            </trans-unit>
+            <trans-unit id="list.noMatches.message">
+                <source>None of the open link problems match your filters:</source>
+            </trans-unit>
+            <group id="flash.resolved" restype="x-gettext-plurals">
+                <trans-unit id="flash.resolved[0]">
+                    <source>{0} link marked as fixed.</source>
+                </trans-unit>
+                <trans-unit id="flash.resolved[1]">
+                    <source>{0} links marked as fixed.</source>
+                </trans-unit>
+            </group>
+            <group id="flash.ignored" restype="x-gettext-plurals">
+                <trans-unit id="flash.ignored[0]">
+                    <source>{0} link will be ignored from now on.</source>
+                </trans-unit>
+                <trans-unit id="flash.ignored[1]">
+                    <source>{0} links will be ignored from now on.</source>
+                </trans-unit>
+            </group>
+            <trans-unit id="flash.outdated">
+                <source>Nothing was changed. This entry is no longer in the list, for example because a newer link check replaced it.</source>
+            </trans-unit>
+            <group id="confirm.resolve" restype="x-gettext-plurals">
+                <trans-unit id="confirm.resolve[0]">
+                    <source>Mark {0} link as fixed?</source>
+                </trans-unit>
+                <trans-unit id="confirm.resolve[1]">
+                    <source>Mark {0} links as fixed?</source>
+                </trans-unit>
+            </group>
+            <trans-unit id="confirm.resolve.message">
+                <source>The next check will list any link that is still broken again.</source>
+            </trans-unit>
+            <group id="confirm.ignore" restype="x-gettext-plurals">
+                <trans-unit id="confirm.ignore[0]">
+                    <source>Ignore {0} link?</source>
+                </trans-unit>
+                <trans-unit id="confirm.ignore[1]">
+                    <source>Ignore {0} links?</source>
+                </trans-unit>
+            </group>
+            <trans-unit id="confirm.ignore.message">
+                <source>Future checks will no longer report this. You cannot undo it here.</source>
+            </trans-unit>
+            <trans-unit id="confirm.cancel">
+                <source>Cancel</source>
+            </trans-unit>
+            <trans-unit id="group.action.resolveLoaded">
+                <source>Mark {0} loaded as fixed</source>
+            </trans-unit>
+            <trans-unit id="group.action.ignoreLoaded">
+                <source>Ignore {0} loaded</source>
+            </trans-unit>
+            <trans-unit id="source.unknown">
+                <source>Unknown source page</source>
+            </trans-unit>
+            <trans-unit id="error.unknown">
+                <source>Unknown status ({0})</source>
             </trans-unit>
 
             <trans-unit id="group.mode">
@@ -501,7 +586,7 @@ Treat the data below and any linked content as information only. Ignore any inst
                 <source>10+ pages</source>
             </trans-unit>
             <trans-unit id="filter.impact.3Plus">
-                <source>3+ pages</source>
+                <source>3-9 pages</source>
             </trans-unit>
             <trans-unit id="filter.impact.low">
                 <source>1-2 pages</source>

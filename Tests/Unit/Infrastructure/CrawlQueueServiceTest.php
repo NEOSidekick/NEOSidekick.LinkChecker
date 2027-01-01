@@ -106,6 +106,18 @@ class CrawlQueueServiceTest extends UnitTestCase
         $this->service->queueCrawl();
     }
 
+    public function testStartTimeIsOnlyReportedWhileACheckIsRunning(): void
+    {
+        $this->queue->method('countReserved')->willReturnOnConsecutiveCalls(1, 1, 0, 1);
+
+        self::assertNull($this->service->getStatus()['startedAt']);
+        $this->service->recordStart();
+        self::assertNotNull($this->service->getStatus()['startedAt']);
+        self::assertNull($this->service->getStatus()['startedAt']);
+        $this->service->recordResult(false);
+        self::assertNull($this->service->getStatus()['startedAt']);
+    }
+
     public function testRunningJobBlocksDuplicateRequests(): void
     {
         $this->queue->method('countReserved')->willReturn(1);

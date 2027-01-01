@@ -20,6 +20,21 @@ interface ResultItemRepositoryInterface
 
     public function countFilteredNonIgnored(string $targetType, string $domain, string $statusCode, string $impact): int;
 
+    /**
+     * Counts the rows per group, so a list that is cut off can tell how much of a group is missing.
+     *
+     * @return array<string, int> Row count by groupTotalKey()
+     */
+    public function countFilteredNonIgnoredByGroup(
+        string $mode,
+        string $targetType,
+        string $domain,
+        string $statusCode,
+        string $impact
+    ): array;
+
+    public function groupTotalKey(ResultItem $resultItem, string $mode): string;
+
     public function remove(ResultItem $resultItem): void;
 
     /**

@@ -18,7 +18,10 @@ use NEOSidekick\LinkChecker\Presentation\ResultItemGroupView;
 use NEOSidekick\LinkChecker\Presentation\ResultItemGroupingService;
 use NEOSidekick\LinkChecker\Presentation\ResultItemView;
 use NEOSidekick\LinkChecker\Presentation\ResultItemViewFactory;
+use Neos\Error\Messages\Message;
 use Neos\Flow\Annotations as Flow;
+use Neos\Flow\I18n\Formatter\NumberFormatter;
+use Neos\Flow\I18n\Translator;
 use Neos\Flow\Package\PackageManager;
 use Neos\Fusion\View\FusionView;
 use Neos\Neos\Controller\Module\AbstractModuleController;
@@ -28,6 +31,8 @@ use Neos\Neos\Controller\Module\AbstractModuleController;
  */
 class ModuleController extends AbstractModuleController
 {
+    private const LIST_ARGUMENTS = ['showResults', 'groupBy', 'targetType', 'domain', 'statusCode', 'impact', 'limit'];
+
     protected $defaultViewObjectName = FusionView::class;
 
     /**
@@ -78,6 +83,18 @@ class ModuleController extends AbstractModuleController
     protected $backendStatisticsService;
 
     /**
+     * @var Translator
+     * @Flow\Inject
+     */
+    protected $translator;
+
+    /**
+     * @var NumberFormatter
+     * @Flow\Inject
+     */
+    protected $numberFormatter;
+
+    /**
      * @Flow\InjectConfiguration(path="backend.resultLimit")
      */
     protected int $resultLimit = 200;
@@ -100,17 +117,24 @@ class ModuleController extends AbstractModuleController
             $status['canQueue'] = false;
         }
         $this->view->assign('queueStatus', $status);
+        $flashMessages = $this->controllerContext->getFlashMessageContainer()->getMessagesAndFlush();
         if ($status['active']) {
-            $hasPreviousResults = $status['state'] !== 'running'
-                && $this->backendStatisticsService->create()['totalRows'] > 0;
+            $totalRows = $this->backendStatisticsService->create()['totalRows'];
+            $hasPreviousResults = $status['state'] !== 'running' && $totalRows > 0;
             if (!$showResults || !$hasPreviousResults) {
-                $this->view->assignMultiple(['progress' => true, 'hasPreviousResults' => $hasPreviousResults]);
+                $this->view->assignMultiple([
+                    'progress' => true,
+                    'hasPreviousResults' => $hasPreviousResults,
+                    'foundSoFar' => $status['state'] === 'running' && $status['startedAt'] !== null
+                        ? $this->translate('check.running.progress', [$this->formatNumber($totalRows)], $totalRows)
+                        : null,
+                    'flashMessages' => $flashMessages,
+                ]);
                 return;
             }
         }
 
         $statistics = $this->backendStatisticsService->create();
-        $flashMessages = $this->controllerContext->getFlashMessageContainer()->getMessagesAndFlush();
         if ($statistics['totalRows'] === 0) {
             $this->view->assignMultiple([
                 'links' => [],
@@ -192,8 +216,27 @@ class ModuleController extends AbstractModuleController
         $nextLimit = min($limit + max(1, $this->resultLimit), $totalResultCount);
         $hasMoreResults = $totalResultCount > $loadedResultCount && $nextLimit > $limit;
 
+        $listArguments = array_filter([
+            'showResults' => $this->request->hasArgument('showResults') ? 1 : null,
+            'groupBy' => $groupedLinks->getActiveMode(),
+            'targetType' => $groupedLinks->getActiveTargetType(),
+            'domain' => $groupedLinks->getActiveDomain(),
+            'statusCode' => $groupedLinks->getActiveStatusCode(),
+            'impact' => $groupedLinks->getActiveImpact(),
+            'limit' => $limit,
+        ], static fn ($value) => $value !== null);
+        $groupTotals = $hasMoreResults ? $this->resultItemRepository->countFilteredNonIgnoredByGroup(
+            $groupedLinks->getActiveMode(),
+            $groupedLinks->getActiveTargetType(),
+            $groupedLinks->getActiveDomain(),
+            $groupedLinks->getActiveStatusCode(),
+            $groupedLinks->getActiveImpact()
+        ) : [];
+
         return [
-            'groups' => $this->serializeGroups($groups, $groupedLinks->getActiveMode()),
+            'groups' => $this->serializeGroups($groups, $groupedLinks->getActiveMode(), $groupTotals),
+            'listArguments' => $listArguments,
+            'activeFilters' => $this->createActiveFilters($groupedLinks, $statistics),
             'assistantBatch' => $assistantBatch,
             'modeOptions' => array_map(
                 fn (ResultItemFilterOptionView $option) => $this->serializeOption($option, [
@@ -262,10 +305,11 @@ class ModuleController extends AbstractModuleController
             'activeStatusCode' => $groupedLinks->getActiveStatusCode(),
             'activeImpact' => $groupedLinks->getActiveImpact(),
             'rawCount' => $groupedLinks->getRawCount(),
-            'loadedResultCount' => $loadedResultCount,
+            'loadedResultCount' => $this->formatNumber($loadedResultCount),
             'totalResultCount' => $totalResultCount,
+            'totalResultLabel' => $this->formatNumber($totalResultCount),
             'resultLimit' => $limit,
-            'resultLimitIncrement' => max(1, $this->resultLimit),
+            'resultLimitIncrement' => $this->formatNumber(max(0, $nextLimit - $loadedResultCount)),
             'hasMoreResults' => $hasMoreResults,
             'groupCount' => $groupedLinks->getGroupCount(),
             'hasResults' => $groupedLinks->hasResults(),
@@ -277,16 +321,54 @@ class ModuleController extends AbstractModuleController
 
     /**
      * @param array<ResultItemGroupView> $groups
+     * @param array<string, int> $groupTotals Row counts in the database, only needed while rows are still missing
      */
-    private function serializeGroups(array $groups, string $mode): array
+    private function serializeGroups(array $groups, string $mode, array $groupTotals): array
     {
         $serializedGroups = [];
 
         foreach ($groups as $group) {
-            $serializedGroups[] = $this->serializeGroup($group, $mode);
+            $serializedGroups[] = $this->serializeGroup($group, $mode, $groupTotals);
         }
 
         return $serializedGroups;
+    }
+
+    /**
+     * @return array<array{translationId: string, valueTranslationId: string|null, value: string}>
+     */
+    private function createActiveFilters(GroupedResultItemListView $groupedLinks, array $statistics): array
+    {
+        $activeFilters = [];
+        $statusCode = $groupedLinks->getActiveStatusCode();
+        // A status without any finding is missing in the statistics, but can still be filtered by through the URL.
+        $statusOption = new ResultItemFilterOptionView(
+            $statusCode,
+            $this->statusFallbackLabel((int)$statusCode),
+            $this->statusFilterTranslationId($statusCode),
+            0
+        );
+        foreach ([
+            ['filter.targetType', $groupedLinks->getActiveTargetType(), $this->createTargetTypeOptionsFromStatistics($statistics)],
+            ['filter.domain', $groupedLinks->getActiveDomain(), []],
+            ['filter.status', $statusCode, [$statusOption]],
+            ['filter.impact', $groupedLinks->getActiveImpact(), $this->createImpactOptionsFromStatistics($statistics)],
+        ] as [$translationId, $value, $options]) {
+            if ($value === 'all') {
+                continue;
+            }
+            $option = current(array_filter(
+                $options,
+                static fn (ResultItemFilterOptionView $option) => $option->getIdentifier() === $value
+            )) ?: null;
+            $activeFilters[] = [
+                'translationId' => $translationId,
+                'valueTranslationId' => $option?->getTranslationId(),
+                'value' => $option?->getLabel() ?? $value,
+            ];
+        }
+
+        return $activeFilters;
     }
 
     private function createSummaryItemsFromStatistics(array $statistics): array
@@ -319,7 +401,10 @@ class ModuleController extends AbstractModuleController
             ];
         }
 
-        return $summaryItems;
+        return array_map(
+            fn (array $item) => $item + ['valueLabel' => $this->formatNumber($item['value'])],
+            $summaryItems
+        );
     }
 
     /**
@@ -359,7 +444,7 @@ class ModuleController extends AbstractModuleController
         foreach ($statistics['statusIssueCounts'] as $statusCode => $count) {
             $options[] = new ResultItemFilterOptionView(
                 (string)$statusCode,
-                (string)$statusCode,
+                $this->statusFallbackLabel((int)$statusCode),
                 $this->statusFilterTranslationId((string)$statusCode),
                 $count
             );
@@ -407,7 +492,7 @@ class ModuleController extends AbstractModuleController
             'identifier' => $option->getIdentifier(),
             'label' => $option->getLabel(),
             'translationId' => $option->getTranslationId(),
-            'count' => $option->getCount(),
+            'count' => $this->formatNumber($option->getCount()),
             'showCount' => $showCount,
             'uri' => $this->createModuleIndexUri($arguments),
         ];
@@ -429,9 +514,12 @@ class ModuleController extends AbstractModuleController
         ], '', '&', PHP_QUERY_RFC3986);
     }
 
-    private function serializeGroup(ResultItemGroupView $group, string $mode): array
+    private function serializeGroup(ResultItemGroupView $group, string $mode, array $groupTotals): array
     {
         $children = $group->getChildren();
+        $loadedCount = $group->getOccurrenceCount();
+        $firstItem = $children[0]->getLink()->getResultItem();
+        $totalCount = $groupTotals[$this->resultItemRepository->groupTotalKey($firstItem, $mode)] ?? $loadedCount;
         $statusCode = $group->getStatusCode();
         $uri = $group->getUri();
         $uriIsValid = $uri !== null && $uri !== '' && $uri !== '#';
@@ -467,11 +555,12 @@ class ModuleController extends AbstractModuleController
 
         return [
             'key' => $group->getKey(),
-            'label' => $group->getLabel(),
+            'label' => $mode === ResultItemGroupingService::MODE_SOURCE ? $this->knownSourceLabel($group->getLabel()) : $group->getLabel(),
             'uri' => $uri,
             'secondaryLabel' => $group->getSecondaryLabel(),
             'statusCode' => $statusCode,
             'statusTranslationId' => $this->statusBadgeTranslationId($statusCode),
+            'statusFallbackLabel' => $statusCode !== null ? $this->statusFallbackLabel($statusCode) : null,
             'severity' => $this->groupSeverity($children, $statusCode),
             'targetType' => $group->getTargetType(),
             'mode' => $mode,
@@ -487,6 +576,10 @@ class ModuleController extends AbstractModuleController
                 fn (ResultItemGroupChildView $child) => $this->persistenceManager->getIdentifierByObject($child->getLink()->getResultItem()),
                 $children
             ))),
+            'resultItemCount' => \count($children),
+            'loadedCount' => $this->formatNumber($loadedCount),
+            'totalCount' => $this->formatNumber($totalCount),
+            'isPartial' => $totalCount > $loadedCount,
             'affectedSourceCount' => $group->getAffectedSourceCount(),
             'occurrenceCount' => $group->getOccurrenceCount(),
             'duplicateCount' => $group->getDuplicateCount(),
@@ -507,6 +600,11 @@ class ModuleController extends AbstractModuleController
             490 => 'filter.status.490',
             default => 'error.' . $statusCode,
         };
+    }
+
+    private function statusFallbackLabel(int $statusCode): string
+    {
+        return $this->translate('error.unknown', [$statusCode]);
     }
 
     private function statusSeverity(?int $statusCode): string
@@ -572,7 +670,7 @@ class ModuleController extends AbstractModuleController
             'domain' => $link->getDomain(),
             'sourceLabel' => $link->getSourceLabel(),
             'sourcePageLabel' => $this->sourcePageLabel($link),
-            'sourceFrontendUri' => $link->getSourceFrontendUri(),
+            'sourceFrontendUri' => $link->getSourceFrontendUri() !== '#' ? $link->getSourceFrontendUri() : null,
             'sourceEditUri' => $link->getSourceEditUri(),
             'targetLabel' => $link->getTargetLabel(),
             'targetUri' => $link->getTargetUri(),
@@ -580,6 +678,7 @@ class ModuleController extends AbstractModuleController
             'targetFallbackLabel' => $link->getTargetFallbackLabel(),
             'statusCode' => $statusCode,
             'statusTranslationId' => $this->statusBadgeTranslationId($statusCode),
+            'statusFallbackLabel' => $this->statusFallbackLabel($statusCode),
             'severity' => $this->severityForState($link->getState()),
             'state' => $link->getState(),
             'checkedAt' => $link->getCheckedAt(),
@@ -588,7 +687,7 @@ class ModuleController extends AbstractModuleController
 
     private function sourcePageLabel(ResultItemView $link): string
     {
-        $label = $link->getSourceLabel();
+        $label = $this->knownSourceLabel($link->getSourceLabel());
         $domain = $link->getDomain();
 
         if ($domain !== '' && str_starts_with($label, $domain)) {
@@ -597,6 +696,11 @@ class ModuleController extends AbstractModuleController
         }
 
         return $label;
+    }
+
+    private function knownSourceLabel(string $label): string
+    {
+        return $label === '#' ? $this->translate('source.unknown') : $label;
     }
 
     private function targetTypeForLink(ResultItemView $link): string
@@ -623,52 +727,84 @@ class ModuleController extends AbstractModuleController
         $this->redirect('index', null, null, $submitted ? [] : ['submissionFailed' => true]);
     }
 
-    public function deleteAction(ResultItem $resultItem): void
+    /**
+     * @param string $resultItem Persistence identifier. A newer check may have removed the item in the meantime.
+     * @param array $list Filters and grouping of the list the editor came from
+     */
+    public function deleteAction(string $resultItem, array $list = []): void
     {
-        $this->resultItemRepository->remove($resultItem);
-
-        $this->addFlashMessage(sprintf('%s deleted', $resultItem->getSource()));
-        $this->redirect('index');
+        $this->resolveGroupAction($resultItem, $list);
     }
 
-    public function ignoreAction(ResultItem $resultItem): void
+    /**
+     * @param string $resultItem Persistence identifier. A newer check may have removed the item in the meantime.
+     * @param array $list Filters and grouping of the list the editor came from
+     */
+    public function ignoreAction(string $resultItem, array $list = []): void
     {
-        $this->resultItemRepository->ignore($resultItem);
-
-        $this->addFlashMessage(sprintf('%s ignored', $resultItem->getSource()));
-        $this->redirect('index');
+        $this->ignoreGroupAction($resultItem, $list);
     }
 
     /**
      * Mark every broken link in a group as fixed (removes the result items).
      *
      * @param string $resultItemIds Comma-separated persistence identifiers of the result items in the group
+     * @param array $list Filters and grouping of the list the editor came from
      */
-    public function resolveGroupAction(string $resultItemIds = ''): void
+    public function resolveGroupAction(string $resultItemIds = '', array $list = []): void
     {
         $count = $this->applyToResultItems(
             $resultItemIds,
             fn (ResultItem $resultItem) => $this->resultItemRepository->remove($resultItem)
         );
 
-        $this->addFlashMessage(sprintf('%d broken link(s) marked as fixed', $count));
-        $this->redirect('index');
+        $this->addResultMessage('flash.resolved', $count);
+        $this->redirectToList($list);
     }
 
     /**
      * Ignore every broken link in a group.
      *
      * @param string $resultItemIds Comma-separated persistence identifiers of the result items in the group
+     * @param array $list Filters and grouping of the list the editor came from
      */
-    public function ignoreGroupAction(string $resultItemIds = ''): void
+    public function ignoreGroupAction(string $resultItemIds = '', array $list = []): void
     {
         $count = $this->applyToResultItems(
             $resultItemIds,
             fn (ResultItem $resultItem) => $this->resultItemRepository->ignore($resultItem)
         );
 
-        $this->addFlashMessage(sprintf('%d broken link(s) ignored', $count));
-        $this->redirect('index');
+        $this->addResultMessage('flash.ignored', $count);
+        $this->redirectToList($list);
+    }
+
+    private function addResultMessage(string $translationId, int $count): void
+    {
+        if ($count === 0) {
+            $this->addFlashMessage($this->translate('flash.outdated'), '', Message::SEVERITY_WARNING);
+            return;
+        }
+
+        $this->addFlashMessage($this->translate($translationId, [$this->formatNumber($count)], $count));
+    }
+
+    private function redirectToList(array $list): void
+    {
+        $this->redirect('index', null, null, array_intersect_key($list, array_flip(self::LIST_ARGUMENTS)));
+    }
+
+    private function translate(string $id, array $arguments = [], ?int $quantity = null): string
+    {
+        return $this->translator->translateById($id, $arguments, $quantity, null, 'Modules', 'NEOSidekick.LinkChecker') ?? $id;
+    }
+
+    private function formatNumber(int $number): string
+    {
+        return $this->numberFormatter->formatDecimalNumber(
+            $number,
+            $this->_localizationService->getConfiguration()->getCurrentLocale()
+        );
     }
 
     private function applyToResultItems(string $identifiers, callable $apply): int

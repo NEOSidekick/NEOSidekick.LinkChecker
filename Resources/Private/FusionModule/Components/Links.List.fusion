@@ -4,7 +4,7 @@ prototype(NEOSidekick.LinkChecker:Component.Links.FilterLink) < prototype(Neos.F
     variant = 'chip'
 
     renderer = afx`
-        <a href={props.option.uri} class={props.active ? 'link-checker-filter__button link-checker-filter__button--active link-checker-filter__button--' + props.variant : 'link-checker-filter__button link-checker-filter__button--' + props.variant}>
+        <a href={props.option.uri} title={props.option.translationId ? null : props.option.label} aria-current={props.active ? 'true' : null} class={props.active ? 'link-checker-filter__button link-checker-filter__button--active link-checker-filter__button--' + props.variant : 'link-checker-filter__button link-checker-filter__button--' + props.variant}>
             <span class="link-checker-filter__text">
                 <Neos.Fusion:Fragment @if={props.option.translationId}>
                     {I18n.translate('NEOSidekick.LinkChecker:Modules:' + props.option.translationId) || props.option.label}
@@ -38,7 +38,10 @@ prototype(NEOSidekick.LinkChecker:Component.Links.GroupedList) < prototype(Neos.
                             {I18n.translate('NEOSidekick.LinkChecker:Modules:sidebar.summary')}
                         </div>
 
-                        <div class="link-checker-health-gauge" style={'--link-health-rotation: ' + props.groupedLinks.healthScore.needleRotation + 'deg'}>
+                        <div class="link-checker-health-gauge" role="img"
+                             title={I18n.translate('NEOSidekick.LinkChecker:Modules:health.title') + ': ' + props.groupedLinks.healthScore.score + ' %'}
+                             aria-label={I18n.translate('NEOSidekick.LinkChecker:Modules:health.title') + ': ' + props.groupedLinks.healthScore.score + ' %'}
+                             style={'--link-health-rotation: ' + props.groupedLinks.healthScore.needleRotation + 'deg'}>
                             <div class="link-checker-health-gauge__arc"></div>
                             <div class="link-checker-health-gauge__mask"></div>
                             <div class="link-checker-health-gauge__needle"></div>
@@ -57,7 +60,7 @@ prototype(NEOSidekick.LinkChecker:Component.Links.GroupedList) < prototype(Neos.
                                             {item.label}
                                         </Neos.Fusion:Fragment>
                                     </span>
-                                    <span class="link-checker-summary-strip__value">{item.value}</span>
+                                    <span class="link-checker-summary-strip__value">{item.valueLabel}</span>
                                 </div>
                             </Neos.Fusion:Loop>
                         </div>
@@ -127,17 +130,30 @@ prototype(NEOSidekick.LinkChecker:Component.Links.GroupedList) < prototype(Neos.
 
                 <div class="link-checker-results">
                     <NEOSidekick.LinkChecker:Component.Links.Assistant @if={props.groupedLinks.hasResults} list={props.groupedLinks}/>
-                    <div @if={!props.groupedLinks.hasResults} class="link-checker-empty-state">
-                        {I18n.translate('NEOSidekick.LinkChecker:Modules:list.empty')}
-                    </div>
+                    <NEOSidekick.LinkChecker:Component.EmptyState @if={!props.groupedLinks.hasResults}
+                        icon="fas fa-filter"
+                        title={I18n.translate('NEOSidekick.LinkChecker:Modules:list.noMatches')}
+                        message={I18n.translate('NEOSidekick.LinkChecker:Modules:list.noMatches.message')}
+                    >
+                        <ul class="link-checker-empty-state__filters">
+                            <Neos.Fusion:Loop items={props.groupedLinks.activeFilters} itemName="filter">
+                                <li>
+                                    {I18n.translate('NEOSidekick.LinkChecker:Modules:' + filter.translationId)}: <strong>{(filter.valueTranslationId ? I18n.translate('NEOSidekick.LinkChecker:Modules:' + filter.valueTranslationId) : null) || String.htmlSpecialChars(filter.value)}</strong>
+                                </li>
+                            </Neos.Fusion:Loop>
+                        </ul>
+                        <a href={props.groupedLinks.resetUri} class="neos-button neos-button-primary">
+                            {I18n.translate('NEOSidekick.LinkChecker:Modules:filter.reset')}
+                        </a>
+                    </NEOSidekick.LinkChecker:Component.EmptyState>
 
                     <Neos.Fusion:Loop items={props.groupedLinks.groups} itemName="group">
-                        <NEOSidekick.LinkChecker:Component.Links.Group group={group} hasMultipleDomains={props.groupedLinks.hasMultipleDomains}/>
+                        <NEOSidekick.LinkChecker:Component.Links.Group group={group} listArguments={props.groupedLinks.listArguments} hasMultipleDomains={props.groupedLinks.hasMultipleDomains}/>
                     </Neos.Fusion:Loop>
 
                     <div @if={props.groupedLinks.hasMoreResults} class="link-checker-load-more">
                         <span class="link-checker-load-more__status">
-                            {I18n.id("pagination.loaded").arguments([props.groupedLinks.loadedResultCount, props.groupedLinks.totalResultCount]).source("Modules").package("NEOSidekick.LinkChecker").translate()}
+                            {I18n.id("pagination.loaded").arguments([props.groupedLinks.loadedResultCount, props.groupedLinks.totalResultLabel]).source("Modules").package("NEOSidekick.LinkChecker").translate()}
                         </span>
                         <a @if={props.groupedLinks.hasMoreResults && props.groupedLinks.loadMoreUri} href={props.groupedLinks.loadMoreUri} class="link-checker-load-more__button">
                             {I18n.id("pagination.loadMore").arguments([props.groupedLinks.resultLimitIncrement]).source("Modules").package("NEOSidekick.LinkChecker").translate()}
@@ -157,16 +173,23 @@ prototype(NEOSidekick.LinkChecker:Component.Links.GroupedList) < prototype(Neos.
 prototype(NEOSidekick.LinkChecker:Component.Links.Group) < prototype(Neos.Fusion:Component) {
     group = null
     hasMultipleDomains = false
+    listArguments = null
 
-    resolveGroupUri = Neos.Fusion:UriBuilder {
-        action = 'resolveGroup'
-    }
-    ignoreGroupUri = Neos.Fusion:UriBuilder {
-        action = 'ignoreGroup'
+    @private {
+        resolveGroupUri = Neos.Fusion:UriBuilder {
+            action = 'resolveGroup'
+            arguments.list = ${props.listArguments}
+        }
+        ignoreGroupUri = Neos.Fusion:UriBuilder {
+            action = 'ignoreGroup'
+            arguments.list = ${props.listArguments}
+        }
+        resolveLabel = ${props.group.isPartial ? I18n.id('group.action.resolveLoaded').arguments([props.group.loadedCount]).source('Modules').package('NEOSidekick.LinkChecker').translate() : I18n.translate('NEOSidekick.LinkChecker:Modules:group.action.resolveAll')}
+        ignoreLabel = ${props.group.isPartial ? I18n.id('group.action.ignoreLoaded').arguments([props.group.loadedCount]).source('Modules').package('NEOSidekick.LinkChecker').translate() : I18n.translate('NEOSidekick.LinkChecker:Modules:group.action.ignoreAll')}
     }
 
     renderer = afx`
-        <details class="link-checker-group">
+        <details class="link-checker-group" data-key={props.group.key}>
             <summary class="link-checker-group__summary">
                 <div class="link-checker-group__head">
                     <div class="link-checker-group__heading">
@@ -182,7 +205,8 @@ prototype(NEOSidekick.LinkChecker:Component.Links.Group) < prototype(Neos.Fusion
                     </div>
                     <div class="link-checker-group__meta">
                         <span>{I18n.translate('NEOSidekick.LinkChecker:Modules:targetType.' + props.group.targetType)}</span>
-                        <span>{I18n.id("group.sources").arguments([props.group.affectedSourceCount]).quantity(props.group.affectedSourceCount).source("Modules").package("NEOSidekick.LinkChecker").translate()}</span>
+                        <span @if={props.group.isPartial}>{I18n.id("pagination.loaded").arguments([props.group.loadedCount, props.group.totalCount]).source("Modules").package("NEOSidekick.LinkChecker").translate()}</span>
+                        <span @if={!props.group.isPartial}>{I18n.id("group.sources").arguments([props.group.affectedSourceCount]).quantity(props.group.affectedSourceCount).source("Modules").package("NEOSidekick.LinkChecker").translate()}</span>
                         <span @if={props.group.mode != 'domain' && props.hasMultipleDomains}>{I18n.id("group.sites").arguments([props.group.domainCount]).quantity(props.group.domainCount).source("Modules").package("NEOSidekick.LinkChecker").translate()}</span>
                         <span @if={props.group.mode != 'domain' && !props.hasMultipleDomains} title={props.group.domainsLabel}>{props.group.domainsLabel}</span>
                         <span>{I18n.translate('NEOSidekick.LinkChecker:Modules:lastChecked')} {Date.format(props.group.lastCheckedAt, 'd.m.Y H:i')}</span>
@@ -191,22 +215,28 @@ prototype(NEOSidekick.LinkChecker:Component.Links.Group) < prototype(Neos.Fusion
                 </div>
 
                 <div class="link-checker-group__aside" onclick="event.stopPropagation()">
-                    <span @if={props.group.showStatusInHeader} class={'link-checker-status link-checker-status--' + props.group.severity}>
-                        {I18n.translate('NEOSidekick.LinkChecker:Modules:' + props.group.statusTranslationId) || props.group.statusCode}
-                    </span>
+                    <NEOSidekick.LinkChecker:Component.StatusBadge @if={props.group.showStatusInHeader} severity={props.group.severity} translationId={props.group.statusTranslationId} fallbackLabel={props.group.statusFallbackLabel}/>
                     <div class="link-checker-group__bulk">
-                        <Neos.Fusion.Form:Form form.target={props.resolveGroupUri} attributes.class="neos-inline">
+                        <Neos.Fusion.Form:Form form.target={private.resolveGroupUri} attributes.class="neos-inline"
+                            attributes.data-confirm-title={I18n.id('confirm.resolve').arguments([props.group.resultItemCount]).quantity(props.group.resultItemCount).source('Modules').package('NEOSidekick.LinkChecker').translate()}
+                            attributes.data-confirm-message={I18n.translate('NEOSidekick.LinkChecker:Modules:confirm.resolve.message')}
+                            attributes.data-confirm-submit={I18n.translate('NEOSidekick.LinkChecker:Modules:list.action.delete')}
+                        >
                             <Neos.Fusion.Form:Input field.name="resultItemIds" field.value={props.group.resultItemIds} attributes.type="hidden"/>
-                            <Neos.Fusion.Form:Button attributes.class="link-checker-bulk-action" attributes.title={I18n.translate('NEOSidekick.LinkChecker:Modules:group.action.resolveAll')}>
+                            <Neos.Fusion.Form:Button attributes.class="link-checker-bulk-action" attributes.title={private.resolveLabel}>
                                 <i class="fas fa-check-double"></i>
-                                <span>{I18n.translate('NEOSidekick.LinkChecker:Modules:group.action.resolveAll')}</span>
+                                <span>{private.resolveLabel}</span>
                             </Neos.Fusion.Form:Button>
                         </Neos.Fusion.Form:Form>
-                        <Neos.Fusion.Form:Form form.target={props.ignoreGroupUri} attributes.class="neos-inline">
+                        <Neos.Fusion.Form:Form form.target={private.ignoreGroupUri} attributes.class="neos-inline"
+                            attributes.data-confirm-title={I18n.id('confirm.ignore').arguments([props.group.resultItemCount]).quantity(props.group.resultItemCount).source('Modules').package('NEOSidekick.LinkChecker').translate()}
+                            attributes.data-confirm-message={I18n.translate('NEOSidekick.LinkChecker:Modules:confirm.ignore.message')}
+                            attributes.data-confirm-submit={I18n.translate('NEOSidekick.LinkChecker:Modules:list.action.ignoreShort')}
+                        >
                             <Neos.Fusion.Form:Input field.name="resultItemIds" field.value={props.group.resultItemIds} attributes.type="hidden"/>
-                            <Neos.Fusion.Form:Button attributes.class="link-checker-bulk-action" attributes.title={I18n.translate('NEOSidekick.LinkChecker:Modules:group.action.ignoreAll')}>
+                            <Neos.Fusion.Form:Button attributes.class="link-checker-bulk-action" attributes.title={private.ignoreLabel}>
                                 <i class="fas fa-eye-slash"></i>
-                                <span>{I18n.translate('NEOSidekick.LinkChecker:Modules:group.action.ignoreAll')}</span>
+                                <span>{private.ignoreLabel}</span>
                             </Neos.Fusion.Form:Button>
                         </Neos.Fusion.Form:Form>
                     </div>
@@ -219,7 +249,7 @@ prototype(NEOSidekick.LinkChecker:Component.Links.Group) < prototype(Neos.Fusion
                     <Neos.Fusion:Fragment @if={!props.group.showSourceColumn}>{I18n.translate('NEOSidekick.LinkChecker:Modules:group.rows.targets')}</Neos.Fusion:Fragment>
                 </div>
                 <Neos.Fusion:Loop items={props.group.children} itemName="child">
-                    <NEOSidekick.LinkChecker:Component.Links.SourceRow child={child} group={props.group} hasMultipleDomains={props.hasMultipleDomains}/>
+                    <NEOSidekick.LinkChecker:Component.Links.SourceRow child={child} group={props.group} listArguments={props.listArguments} hasMultipleDomains={props.hasMultipleDomains}/>
                 </Neos.Fusion:Loop>
             </div>
         </details>
@@ -230,12 +260,17 @@ prototype(NEOSidekick.LinkChecker:Component.Links.SourceRow) < prototype(Neos.Fu
     child = null
     group = null
     hasMultipleDomains = false
+    listArguments = null
 
-    deleteUri = Neos.Fusion:UriBuilder {
-        action = 'delete'
-    }
-    ignoreUri = Neos.Fusion:UriBuilder {
-        action = 'ignore'
+    @private {
+        deleteUri = Neos.Fusion:UriBuilder {
+            action = 'delete'
+            arguments.list = ${props.listArguments}
+        }
+        ignoreUri = Neos.Fusion:UriBuilder {
+            action = 'ignore'
+            arguments.list = ${props.listArguments}
+        }
     }
 
     renderer = afx`
@@ -262,9 +297,7 @@ prototype(NEOSidekick.LinkChecker:Component.Links.SourceRow) < prototype(Neos.Fu
                     </a>
                 </div>
 
-                <span @if={!props.group.showStatusInHeader && props.child.link.statusTranslationId} class={'link-checker-status link-checker-status--small link-checker-status--' + props.child.link.severity}>
-                    {I18n.translate('NEOSidekick.LinkChecker:Modules:' + props.child.link.statusTranslationId) || props.child.link.statusCode}
-                </span>
+                <NEOSidekick.LinkChecker:Component.StatusBadge @if={!props.group.showStatusInHeader && props.child.link.statusTranslationId} small={true} severity={props.child.link.severity} translationId={props.child.link.statusTranslationId} fallbackLabel={props.child.link.statusFallbackLabel}/>
             </div>
 
             <div class="link-checker-source-row__actions">
@@ -273,21 +306,21 @@ prototype(NEOSidekick.LinkChecker:Component.Links.SourceRow) < prototype(Neos.Fu
                         <i class="fas fa-edit"></i>
                         <span>{I18n.translate('NEOSidekick.LinkChecker:Modules:action.editSourceShort')}</span>
                     </a>
-                    <a href={props.child.link.sourceFrontendUri} target="_blank" class="link-checker-row-link" title={I18n.translate('NEOSidekick.LinkChecker:Modules:action.openSource')}>
+                    <a @if={props.child.link.sourceFrontendUri} href={props.child.link.sourceFrontendUri} target="_blank" class="link-checker-row-link" title={I18n.translate('NEOSidekick.LinkChecker:Modules:action.openSource')}>
                         <i class="fas fa-external-link-alt"></i>
                         <span>{I18n.translate('NEOSidekick.LinkChecker:Modules:action.openSourceShort')}</span>
                     </a>
                 </div>
-                <span @if={props.group.showSourceColumn} class="link-checker-action-divider"></span>
+                <span @if={props.group.showSourceColumn && (props.child.link.sourceEditUri || props.child.link.sourceFrontendUri)} class="link-checker-action-divider"></span>
                 <div class="link-checker-action-cluster">
-                    <Neos.Fusion.Form:Form form.target={props.deleteUri} attributes.class="neos-inline">
+                    <Neos.Fusion.Form:Form form.target={private.deleteUri} attributes.class="neos-inline">
                         <Neos.Fusion.Form:Input field.name="resultItem" field.value={props.child.link.resultItemId} attributes.type="hidden"/>
                         <Neos.Fusion.Form:Button attributes.class="link-checker-row-action" attributes.title={I18n.translate('NEOSidekick.LinkChecker:Modules:list.action.delete')}>
                             <i class="fas fa-check"></i>
                             <span>{I18n.translate('NEOSidekick.LinkChecker:Modules:list.action.deleteShort')}</span>
                         </Neos.Fusion.Form:Button>
                     </Neos.Fusion.Form:Form>
-                    <Neos.Fusion.Form:Form form.target={props.ignoreUri} attributes.class="neos-inline">
+                    <Neos.Fusion.Form:Form form.target={private.ignoreUri} attributes.class="neos-inline">
                         <Neos.Fusion.Form:Input field.name="resultItem" field.value={props.child.link.resultItemId} attributes.type="hidden"/>
                         <Neos.Fusion.Form:Button attributes.class="link-checker-row-action" attributes.title={I18n.translate('NEOSidekick.LinkChecker:Modules:list.action.ignore')}>
                             <i class="fas fa-eye-slash"></i>

@@ -345,6 +345,21 @@ class InMemoryResultItemRepository implements ResultItemRepositoryInterface
         throw new \BadMethodCallException('Not implemented for this test.');
     }
 
+    public function countFilteredNonIgnoredByGroup(
+        string $mode,
+        string $targetType,
+        string $domain,
+        string $statusCode,
+        string $impact
+    ): array {
+        return [];
+    }
+
+    public function groupTotalKey(ResultItem $resultItem, string $mode): string
+    {
+        return '';
+    }
+
     public function remove(ResultItem $resultItem): void
     {
         throw new \BadMethodCallException('Not implemented for this test.');

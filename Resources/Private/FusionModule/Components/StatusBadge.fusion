@@ -1,0 +1,18 @@
+prototype(NEOSidekick.LinkChecker:Component.StatusBadge) < prototype(Neos.Fusion:Component) {
+    severity = 'neutral'
+    translationId = null
+    fallbackLabel = null
+    small = false
+
+    renderer = afx`
+        <span class={'link-checker-status link-checker-status--' + props.severity + (props.small ? ' link-checker-status--small' : '')}>
+            <i @if={props.severity == 'warning'} class="fas fa-exclamation-triangle" role="img"
+               title={I18n.translate('NEOSidekick.LinkChecker:Modules:assistant.warning')}
+               aria-label={I18n.translate('NEOSidekick.LinkChecker:Modules:assistant.warning')}></i>
+            <i @if={props.severity == 'error'} class="fas fa-times-circle" role="img"
+               title={I18n.translate('NEOSidekick.LinkChecker:Modules:assistant.broken')}
+               aria-label={I18n.translate('NEOSidekick.LinkChecker:Modules:assistant.broken')}></i>
+            {I18n.translate('NEOSidekick.LinkChecker:Modules:' + props.translationId) || props.fallbackLabel}
+        </span>
+    `
+}

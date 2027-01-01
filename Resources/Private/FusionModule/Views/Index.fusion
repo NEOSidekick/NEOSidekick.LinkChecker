@@ -3,6 +3,7 @@ prototype(NEOSidekick.LinkChecker:Backend.Module.Index) < prototype(Neos.Fusion:
     queueStatus = null
     progress = false
     hasPreviousResults = false
+    foundSoFar = null
 
     logoUri = Neos.Fusion:ResourceUri {
         path = 'resource://NEOSidekick.LinkChecker/Public/Images/neosidekick-logo.svg'
@@ -16,11 +17,13 @@ prototype(NEOSidekick.LinkChecker:Backend.Module.Index) < prototype(Neos.Fusion:
         state = ${props.queueStatus.state}
         warning = ${private.state == 'delayed' || private.state == 'failed' || private.state == 'unavailable'}
         showPanel = ${props.progress || private.warning}
+        isEmpty = ${!private.showPanel && !props.groupedLinks.hasStoredResults}
+        isFirstCheck = ${private.isEmpty && !props.queueStatus.lastSuccess}
     }
 
     renderer = afx`
         <div class="neos-content neos-container-fluid link-checker-module">
-            <section @if={private.showPanel} class={private.warning ? 'link-checker-run-panel link-checker-run-panel--warning' : 'link-checker-run-panel'}>
+            <section @if={private.showPanel} class={private.warning ? 'link-checker-run-panel link-checker-run-panel--warning' : 'link-checker-run-panel'} role={private.warning ? 'alert' : 'status'}>
                 <div class="link-checker-run-panel__icon" aria-hidden="true">
                     <i class={private.warning ? 'fas fa-exclamation-triangle' : (private.state == 'running' ? 'fas fa-sync-alt fa-spin' : 'far fa-clock')}></i>
                 </div>
@@ -28,6 +31,9 @@ prototype(NEOSidekick.LinkChecker:Backend.Module.Index) < prototype(Neos.Fusion:
                     <h2 class="link-checker-run-panel__title">{I18n.translate('NEOSidekick.LinkChecker:Modules:check.' + private.state)}</h2>
                     <p class="link-checker-run-panel__message">
                         {I18n.id('check.' + private.state + '.message').arguments([props.queueStatus.minutes]).source('Modules').package('NEOSidekick.LinkChecker').translate()}
+                    </p>
+                    <p @if={props.foundSoFar} class="link-checker-run-panel__message">
+                        {I18n.id('check.running.started').arguments([Date.format(props.queueStatus.startedAt, 'd.m.Y H:i')]).source('Modules').package('NEOSidekick.LinkChecker').translate()} {props.foundSoFar}
                     </p>
                     <div class="link-checker-run-panel__actions">
                         <a @if={props.progress || private.state == 'unavailable'} href="?moduleArguments%5B%40action%5D=index" class="neos-button">
@@ -50,13 +56,26 @@ prototype(NEOSidekick.LinkChecker:Backend.Module.Index) < prototype(Neos.Fusion:
             <div @if={!props.progress && props.groupedLinks.hasStoredResults} class="neos-row-fluid">
                 <NEOSidekick.LinkChecker:Component.Links.GroupedList groupedLinks={props.groupedLinks}/>
             </div>
-            <div @if={!private.showPanel && !props.groupedLinks.hasStoredResults} class="link-checker-groups">
-                <div class="link-checker-empty-state">
-                    {props.queueStatus.lastSuccess ? I18n.translate('NEOSidekick.LinkChecker:Modules:list.empty') : I18n.translate('NEOSidekick.LinkChecker:Modules:check.noResults')}
-                </div>
+            <div @if={private.isEmpty} class="link-checker-groups">
+                <NEOSidekick.LinkChecker:Component.EmptyState @if={private.isFirstCheck}
+                    icon="fas fa-link"
+                    title={I18n.translate('NEOSidekick.LinkChecker:Modules:check.noResults')}
+                    message={props.queueStatus.canQueue ? I18n.translate('NEOSidekick.LinkChecker:Modules:check.noResults.message') : I18n.translate('NEOSidekick.LinkChecker:Modules:check.noResults.automatic')}
+                >
+                    <Neos.Fusion.Form:Form @if={props.queueStatus.canQueue} form.target={props.runAction} attributes.class="neos-inline">
+                        <Neos.Fusion.Form:Button attributes.class="neos-button neos-button-primary">
+                            {I18n.translate('NEOSidekick.LinkChecker:Modules:check.first')}
+                        </Neos.Fusion.Form:Button>
+                    </Neos.Fusion.Form:Form>
+                </NEOSidekick.LinkChecker:Component.EmptyState>
+                <NEOSidekick.LinkChecker:Component.EmptyState @if={!private.isFirstCheck}
+                    icon="fas fa-check-circle link-checker-empty-state__icon--done"
+                    title={I18n.translate('NEOSidekick.LinkChecker:Modules:list.empty')}
+                    message={I18n.translate('NEOSidekick.LinkChecker:Modules:list.empty.message')}
+                />
             </div>
             <div class="neos-footer link-checker-footer">
-                <Neos.Fusion.Form:Form @if={props.queueStatus.canQueue} form.target={props.runAction} attributes.class="neos-inline">
+                <Neos.Fusion.Form:Form @if={props.queueStatus.canQueue && !private.isFirstCheck} form.target={props.runAction} attributes.class="neos-inline">
                     <Neos.Fusion.Form:Button attributes.class="neos-button neos-button-primary">
                         {private.state == 'failed' ? I18n.translate('NEOSidekick.LinkChecker:Modules:check.retry') : I18n.translate('NEOSidekick.LinkChecker:Modules:action.run')}
                     </Neos.Fusion.Form:Button>
@@ -71,6 +90,8 @@ prototype(NEOSidekick.LinkChecker:Backend.Module.Index) < prototype(Neos.Fusion:
                     <img src={props.logoUri} alt="NEOSidekick" width="118" height="28" />
                 </a>
             </div>
+            <NEOSidekick.LinkChecker:Component.ConfirmDialog/>
+            <script>{StaticResource.content("NEOSidekick.LinkChecker", "Private/FusionModule/Components/Actions.js")}</script>
             <script @if={props.queueStatus.active}>{StaticResource.content("NEOSidekick.LinkChecker", "Private/FusionModule/Components/Progress.js")}</script>
         </div>
     `
