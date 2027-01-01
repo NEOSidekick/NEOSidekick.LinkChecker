@@ -126,6 +126,7 @@ prototype(NEOSidekick.LinkChecker:Component.Links.GroupedList) < prototype(Neos.
                 </details>
 
                 <div class="link-checker-results">
+                    <NEOSidekick.LinkChecker:Component.Links.Assistant @if={props.groupedLinks.hasResults} list={props.groupedLinks}/>
                     <div @if={!props.groupedLinks.hasResults} class="link-checker-empty-state">
                         {I18n.translate('NEOSidekick.LinkChecker:Modules:list.empty')}
                     </div>

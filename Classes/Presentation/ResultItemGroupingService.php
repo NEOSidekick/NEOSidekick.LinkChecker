@@ -93,7 +93,7 @@ class ResultItemGroupingService
 
     private function matchesFilters(ResultItemView $link, string $targetType, string $domain, string $statusCode): bool
     {
-        if ($targetType !== 'all' && $this->targetType($link) !== $targetType) {
+        if ($targetType !== 'all' && $link->getTargetType() !== $targetType) {
             return false;
         }
 
@@ -134,7 +134,7 @@ class ResultItemGroupingService
             $groups[$groupKey]['occurrenceCount']++;
             $groups[$groupKey]['sourceKeys'][$this->sourceKey($link)] = true;
             $groups[$groupKey]['domains'][$link->getDomain()] = $link->getDomain();
-            $groups[$groupKey]['targetTypes'][$this->targetType($link)] = true;
+            $groups[$groupKey]['targetTypes'][$link->getTargetType()] = true;
 
             if ($link->getCheckedAt() > $groups[$groupKey]['lastCheckedAt']) {
                 $groups[$groupKey]['lastCheckedAt'] = $link->getCheckedAt();
@@ -254,21 +254,6 @@ class ResultItemGroupingService
         return $mode === self::MODE_DOMAIN ? null : $link->getStatusCode();
     }
 
-    private function targetType(ResultItemView $link): string
-    {
-        if ($link->isInternalTarget()) {
-            return 'internalNode';
-        }
-
-        $target = strtolower($link->getTargetFallbackLabel());
-
-        if (str_starts_with($target, 'http://') || str_starts_with($target, 'https://')) {
-            return 'externalUrl';
-        }
-
-        return 'otherProtocol';
-    }
-
     private function issueKey(ResultItemView $link): string
     {
         return ResultItem::createIssueFingerprint(
@@ -346,7 +331,7 @@ class ResultItemGroupingService
      */
     private function createTargetTypeOptions(array $links): array
     {
-        $counts = $this->createIssueCountsBy($links, fn (ResultItemView $link) => $this->targetType($link));
+        $counts = $this->createIssueCountsBy($links, fn (ResultItemView $link) => $link->getTargetType());
 
         return [
             new ResultItemFilterOptionView('all', 'All target types', 'filter.allTargetTypes', $counts['all']),

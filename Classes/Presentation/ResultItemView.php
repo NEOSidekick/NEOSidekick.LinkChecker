@@ -91,4 +91,18 @@ final class ResultItemView
             || str_starts_with($target, 'node://')
             || str_starts_with($target, '/');
     }
+
+    public function getTargetType(): string
+    {
+        if ($this->isInternalTarget()) {
+            return 'internalNode';
+        }
+
+        $target = strtolower($this->getTarget());
+        if (str_starts_with($target, 'http://') || str_starts_with($target, 'https://')) {
+            return 'externalUrl';
+        }
+
+        return 'otherProtocol';
+    }
 }
