@@ -9,6 +9,7 @@ use NEOSidekick\LinkChecker\Domain\Model\ResultItemRepositoryInterface;
 use NEOSidekick\LinkChecker\Infrastructure\BackendStatisticsService;
 use NEOSidekick\LinkChecker\Infrastructure\CrawlQueueService;
 use NEOSidekick\LinkChecker\Infrastructure\SitePageCountService;
+use NEOSidekick\LinkChecker\Presentation\AssistantBatch;
 use NEOSidekick\LinkChecker\Presentation\GroupedResultItemListView;
 use NEOSidekick\LinkChecker\Presentation\LinkHealthScoreService;
 use NEOSidekick\LinkChecker\Presentation\ResultItemFilterOptionView;
@@ -18,6 +19,7 @@ use NEOSidekick\LinkChecker\Presentation\ResultItemGroupingService;
 use NEOSidekick\LinkChecker\Presentation\ResultItemView;
 use NEOSidekick\LinkChecker\Presentation\ResultItemViewFactory;
 use Neos\Flow\Annotations as Flow;
+use Neos\Flow\Package\PackageManager;
 use Neos\Fusion\View\FusionView;
 use Neos\Neos\Controller\Module\AbstractModuleController;
 
@@ -27,6 +29,11 @@ use Neos\Neos\Controller\Module\AbstractModuleController;
 class ModuleController extends AbstractModuleController
 {
     protected $defaultViewObjectName = FusionView::class;
+
+    /**
+     * @Flow\Inject
+     */
+    protected PackageManager $packageManager;
 
     /**
      * @var ResultItemRepositoryInterface
@@ -90,17 +97,19 @@ class ModuleController extends AbstractModuleController
         $activeImpact = $highImpactOnly && $impact === ResultItemGroupingService::IMPACT_ALL
             ? ResultItemGroupingService::IMPACT_3_PLUS
             : $impact;
-        $resultItems = $this->resultItemRepository->findFilteredNonIgnored($limit, $targetType, $domain, $statusCode, $activeImpact);
+        $hasAssistant = $this->packageManager->isPackageAvailable('NEOSidekick.AiAssistant');
+        $fetchLimit = $hasAssistant ? max($limit, AssistantBatch::MAX_FINDINGS) : $limit;
+        $resultItems = $this->resultItemRepository->findFilteredNonIgnored($fetchLimit, $targetType, $domain, $statusCode, $activeImpact);
         $totalListResultCount = $this->resultItemRepository->countFilteredNonIgnored($targetType, $domain, $statusCode, $activeImpact);
         $flashMessages = $this->controllerContext->getFlashMessageContainer()->getMessagesAndFlush();
 
-        $links = array_map(
+        $fetchedLinks = array_map(
             fn (ResultItem $resultItem) => $this->resultItemViewFactory->create($resultItem, $this->controllerContext),
             $resultItems->toArray()
         );
 
-        $groupedLinks = $this->resultItemGroupingService->group(
-            $links,
+        $group = fn (array $rows) => $this->resultItemGroupingService->group(
+            $rows,
             $groupBy,
             $targetType,
             $domain,
@@ -108,6 +117,13 @@ class ModuleController extends AbstractModuleController
             $activeImpact,
             $activeImpact === ResultItemGroupingService::IMPACT_ALL
         );
+        $links = array_slice($fetchedLinks, 0, $limit);
+        $groupedLinks = $group($links);
+        $assistantBatch = null;
+        if ($hasAssistant && $groupedLinks->hasResults()) {
+            $batchList = count($fetchedLinks) > $limit ? $group($fetchedLinks) : $groupedLinks;
+            $assistantBatch = AssistantBatch::create($batchList, $totalListResultCount);
+        }
 
         $this->view->assignMultiple([
             'links' => $links,
@@ -119,7 +135,8 @@ class ModuleController extends AbstractModuleController
                 ),
                 $limit,
                 $statistics,
-                $totalListResultCount
+                $totalListResultCount,
+                $assistantBatch
             ),
             'flashMessages' => $flashMessages,
             'queueStatus' => $this->crawlQueueService->getStatus(),
@@ -140,7 +157,8 @@ class ModuleController extends AbstractModuleController
         array $healthScore,
         int $limit,
         array $statistics,
-        int $totalListResultCount
+        int $totalListResultCount,
+        ?array $assistantBatch
     ): array
     {
         $groups = $groupedLinks->getGroups();
@@ -151,6 +169,7 @@ class ModuleController extends AbstractModuleController
 
         return [
             'groups' => $this->serializeGroups($groups, $groupedLinks->getActiveMode()),
+            'assistantBatch' => $assistantBatch,
             'modeOptions' => array_map(
                 fn (ResultItemFilterOptionView $option) => $this->serializeOption($option, [
                     'groupBy' => $option->getIdentifier(),

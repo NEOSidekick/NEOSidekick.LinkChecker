@@ -1,0 +1,112 @@
+prototype(NEOSidekick.LinkChecker:Component.Links.Assistant) < prototype(Neos.Fusion:Component) {
+    list = null
+
+    @private {
+        batch = ${props.list.assistantBatch}
+        payload = Neos.Fusion:DataStructure {
+            isPartial = ${private.batch.isPartial}
+            overallSummary = Neos.Fusion:Map {
+                items = ${props.list.summaryItems}
+                keyRenderer = ${I18n.translate('NEOSidekick.LinkChecker:Modules:' + item.translationId) || item.label}
+                itemRenderer = ${item.value}
+            }
+            labels = Neos.Fusion:DataStructure {
+                batchOne = ${I18n.id('assistant.batch').arguments([1]).quantity(1).source('Modules').package('NEOSidekick.LinkChecker').translate()}
+                batchMany = ${I18n.id('assistant.batch').arguments(['%count%']).quantity(2).source('Modules').package('NEOSidekick.LinkChecker').translate()}
+                tooLarge = ${I18n.translate('NEOSidekick.LinkChecker:Modules:assistant.tooLarge')}
+                findings = ${I18n.translate('NEOSidekick.LinkChecker:Modules:assistant.findings')}
+                targets = ${I18n.translate('NEOSidekick.LinkChecker:Modules:assistant.targets')}
+                sites = ${I18n.translate('NEOSidekick.LinkChecker:Modules:assistant.sites')}
+                health = ${I18n.translate('NEOSidekick.LinkChecker:Modules:health.title')}
+                checked = ${I18n.translate('NEOSidekick.LinkChecker:Modules:lastChecked')}
+                broken = ${I18n.translate('NEOSidekick.LinkChecker:Modules:assistant.broken')}
+                warning = ${I18n.translate('NEOSidekick.LinkChecker:Modules:assistant.warning')}
+                targetType = ${I18n.translate('NEOSidekick.LinkChecker:Modules:filter.targetType')}
+                domain = ${I18n.translate('NEOSidekick.LinkChecker:Modules:filter.domain')}
+                statusCode = ${I18n.translate('NEOSidekick.LinkChecker:Modules:filter.status')}
+                impact = ${I18n.translate('NEOSidekick.LinkChecker:Modules:filter.impact')}
+            }
+            healthScore = ${props.list.healthScore.score}
+            filters = Neos.Fusion:DataStructure {
+                targetType = ${props.list.activeTargetType}
+                domain = ${props.list.activeDomain}
+                statusCode = ${props.list.activeStatusCode}
+                impact = ${props.list.activeImpact}
+            }
+            matchingRows = ${props.list.totalResultCount}
+            statusCodes = Neos.Fusion:Map {
+                items = ${private.batch.statusCodes}
+                keyRenderer = ${'status' + item}
+                itemRenderer = ${I18n.translate('NEOSidekick.LinkChecker:Modules:error.' + item) || item}
+            }
+            sources = ${private.batch.sources}
+            targets = ${private.batch.targets}
+            issues = ${private.batch.issues}
+        }
+    }
+
+    renderer = afx`
+        <div class="link-checker-assistant">
+            <div class="link-checker-assistant__notice">
+                <div class="link-checker-assistant__row">
+                    <span class="link-checker-assistant__mascot">
+                        <svg viewBox="31 38 119 99" aria-hidden="true">
+                            <g fill="#0024cc" stroke="#fff" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M60 57 55.5 46M121 57 126 46"/>
+                                <rect x="34" y="79" width="19" height="29" rx="5"/>
+                                <rect x="128" y="79" width="19" height="29" rx="5"/>
+                                <circle cx="90.5" cy="92.5" r="41.5"/>
+                                <rect x="59" y="82" width="63" height="16" rx="8"/>
+                                <path d="M78.5 114.5Q90.5 124 102.5 114.5"/>
+                            </g>
+                            <g fill="#00d973">
+                                <circle cx="55.5" cy="45.5" r="5.5"/>
+                                <circle cx="126" cy="45.5" r="5.5"/>
+                                <circle class="link-checker-assistant__eye" cx="74" cy="89.5" r="5.5"/>
+                            </g>
+                        </svg>
+                    </span>
+                    <Neos.Fusion:Fragment @if={!private.batch}>
+                        <p>{I18n.translate('NEOSidekick.LinkChecker:Modules:assistant.info')}</p>
+                        <a href="https://neosidekick.com/" target="_blank" rel="noopener noreferrer">
+                            {I18n.translate('NEOSidekick.LinkChecker:Modules:assistant.learnMore')}
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>
+                            </svg>
+                        </a>
+                    </Neos.Fusion:Fragment>
+                    <Neos.Fusion:Fragment @if={private.batch}>
+                        <p role="status" aria-atomic="true">
+                            <span class="link-checker-assistant__intro">
+                                {I18n.translate('NEOSidekick.LinkChecker:Modules:assistant.solve')}
+                            </span>
+                            <span class="link-checker-assistant__success" hidden>
+                                <svg viewBox="0 0 20 20" aria-hidden="true">
+                                    <circle cx="10" cy="10" r="10" fill="#00d973"/>
+                                    <path d="m5.5 10.3 3 3 6-6.3" fill="none" stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <strong>{I18n.translate('NEOSidekick.LinkChecker:Modules:assistant.copied')}</strong>
+                                {' ' + I18n.translate('NEOSidekick.LinkChecker:Modules:assistant.paste')}
+                            </span>
+                            <span class="link-checker-assistant__manual" hidden>{I18n.translate('NEOSidekick.LinkChecker:Modules:assistant.manual')}</span>
+                        </p>
+                        <button type="button" class="link-checker-assistant__copy"
+                                data-instructions={I18n.translate('NEOSidekick.LinkChecker:Modules:assistant.prompt')}
+                                data-findings={Json.stringify(private.payload, ['JSON_UNESCAPED_UNICODE', 'JSON_UNESCAPED_SLASHES'])}>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="8" y="8" width="13" height="13" rx="2"/>
+                                <path d="M16 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1"/>
+                            </svg>
+                            {I18n.translate('NEOSidekick.LinkChecker:Modules:assistant.copy')}
+                        </button>
+                        <a href="/neos/content" hidden>
+                            {I18n.translate('NEOSidekick.LinkChecker:Modules:assistant.open')}
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                        </a>
+                    </Neos.Fusion:Fragment>
+                </div>
+                <textarea @if={private.batch} readonly rows="4" hidden aria-label={I18n.translate('NEOSidekick.LinkChecker:Modules:assistant.promptLabel')}></textarea>
+            </div>
+        </div>
+    `
+}

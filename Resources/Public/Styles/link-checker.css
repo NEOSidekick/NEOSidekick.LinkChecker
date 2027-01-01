@@ -45,6 +45,176 @@
     gap: 8px;
 }
 
+/* ===== AI Assistant ===================================================== */
+
+.link-checker-groups .link-checker-assistant {
+    --assistant-blue: #0024cc;
+    container-type: inline-size;
+    padding-top: 14px;
+    margin-bottom: 4px;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.link-checker-assistant .link-checker-assistant__notice {
+    display: flow-root;
+    background: var(--assistant-blue);
+    color: #fff;
+    border-radius: var(--lc-radius);
+}
+
+.link-checker-assistant .link-checker-assistant__row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 52px;
+    padding: 0 8px 0 18px;
+}
+
+.link-checker-assistant .link-checker-assistant__mascot {
+    flex: none;
+    align-self: flex-end;
+    width: 78px;
+    height: 66px;
+    margin-top: -14px;
+    overflow: hidden;
+}
+
+.link-checker-assistant .link-checker-assistant__mascot svg {
+    display: block;
+    width: 78px;
+    transform: translateY(5px);
+}
+
+.link-checker-assistant__row:has(:is(button, a):is(:hover, :focus-visible)) .link-checker-assistant__mascot svg {
+    transform: translateY(1px);
+}
+
+.link-checker-assistant__row:has(:is(button, a):is(:hover, :focus-visible), .link-checker-assistant__success:not([hidden])) .link-checker-assistant__eye {
+    transform: translateX(33px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .link-checker-assistant__mascot svg,
+    .link-checker-assistant__eye {
+        transition: transform .32s cubic-bezier(.4, 0, .6, 1);
+    }
+}
+
+.link-checker-assistant .link-checker-assistant__row p {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 8px 0;
+    color: inherit;
+    font: inherit;
+}
+
+.link-checker-assistant .link-checker-assistant__success strong {
+    font-weight: 700;
+}
+
+.link-checker-assistant .link-checker-assistant__success svg {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin-right: 8px;
+    vertical-align: -3px;
+}
+
+.link-checker-groups .link-checker-assistant__row :is(button, a) {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: auto;
+    min-height: 36px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 3px;
+    background: #fff;
+    color: var(--assistant-blue);
+    box-shadow: none;
+    text-shadow: none;
+    text-decoration: none;
+    font: inherit;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.link-checker-groups .link-checker-assistant__row :is(button, a):is(:hover, :focus, :active) {
+    color: var(--assistant-blue);
+    text-decoration: none;
+}
+
+.link-checker-groups .link-checker-assistant__row :is(button, a):hover {
+    background: #dfe9fb;
+}
+
+.link-checker-groups .link-checker-assistant__row :is(button, a):focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+.link-checker-assistant__row :is(button, a) svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.link-checker-groups .link-checker-assistant textarea {
+    display: block;
+    width: calc(100% - 16px);
+    height: 88px;
+    min-height: 0;
+    margin: 8px;
+    padding: 10px 12px;
+    resize: vertical;
+    border: 1px solid #b9c6dc;
+    border-radius: 3px;
+    background: #fff;
+    color: #0a0a0a;
+    opacity: 1;
+    font-size: 13px;
+    line-height: 19px;
+}
+
+.link-checker-groups .link-checker-assistant textarea:focus {
+    outline: 2px solid var(--lc-accent);
+}
+
+.link-checker-groups .link-checker-assistant [hidden] {
+    display: none;
+}
+
+@container (max-width: 560px) {
+    .link-checker-assistant .link-checker-assistant__row {
+        flex-wrap: wrap;
+        padding-bottom: 8px;
+    }
+
+    .link-checker-assistant .link-checker-assistant__mascot {
+        align-self: flex-start;
+        height: auto;
+        overflow: visible;
+    }
+
+    .link-checker-assistant .link-checker-assistant__row p {
+        flex-basis: calc(100% - 94px);
+    }
+
+    .link-checker-groups .link-checker-assistant__row :is(button, a) {
+        width: 100%;
+        min-height: 40px;
+    }
+}
+
 /* ===== Sidebar panel ==================================================== */
 
 .link-checker-groups .link-checker-sidebar {

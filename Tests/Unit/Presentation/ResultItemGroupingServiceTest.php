@@ -6,6 +6,7 @@ namespace NEOSidekick\LinkChecker\Tests\Unit\Presentation;
 
 use DateTimeImmutable;
 use NEOSidekick\LinkChecker\Domain\Model\ResultItem;
+use NEOSidekick\LinkChecker\Presentation\AssistantBatch;
 use NEOSidekick\LinkChecker\Presentation\ResultItemGroupingService;
 use NEOSidekick\LinkChecker\Presentation\ResultItemView;
 use Neos\Flow\Tests\UnitTestCase;
@@ -38,6 +39,53 @@ class ResultItemGroupingServiceTest extends UnitTestCase
         self::assertSame(3, $group->getOccurrenceCount());
         self::assertSame(2, \count($group->getChildren()));
         self::assertSame(1, $group->getDuplicateCount());
+        $batch = AssistantBatch::create($list, 3);
+        self::assertFalse($batch['isPartial']);
+        self::assertSame([2, 1], array_column($batch['issues'], 'occurrences'));
+        self::assertCount(1, $batch['targets']);
+        self::assertSame('node://missing', $batch['targets']['t1']['target']);
+        self::assertSame(['s1', 's2'], array_column($batch['issues'], 'source'));
+    }
+
+    public function testAssistantBatchFollowsFilteredDisplayOrderAndLimitsIndividualRows(): void
+    {
+        $links = [];
+        foreach (range(1001, 1) as $page) {
+            $links[] = $this->createLink('www.neos.eu', sprintf('/sites/www/%04d', $page), 'https://example.com/gone', 404);
+        }
+        $links[] = $this->createLink('www.neos.eu', '/sites/www/0000', 'tel:123', 490);
+
+        $list = $this->service->group($links, 'status', 'all', 'all', '404', 'all');
+        $batch = AssistantBatch::create($list, 1001);
+
+        self::assertTrue($batch['isPartial']);
+        self::assertCount(1000, $batch['issues']);
+        self::assertCount(1000, $batch['sources']);
+        self::assertSame('https://www.neos.eu/0001', $batch['sources']['s1']['url']);
+        self::assertSame('/sites/www/1000', $batch['sources']['s1000']['path']);
+        self::assertSame(404, $batch['issues'][0]['statusCode']);
+
+        $exactFit = $this->service->group(array_slice($links, 1, 1000), 'target', 'all', 'all', '404', 'all');
+        self::assertFalse(AssistantBatch::create($exactFit, 1000)['isPartial']);
+        self::assertTrue(AssistantBatch::create($exactFit, 1001)['isPartial']);
+    }
+
+    public function testLongUrlsRemainIntactForTheMarkdownBudget(): void
+    {
+        $links = [];
+        foreach (range(1, 1000) as $i) {
+            $target = 'https://example.com/' . str_repeat('a', 1800) . '/' . $i;
+            $links[] = $this->createLink('www.neos.eu', '/sites/www/page', $target, 404);
+        }
+
+        $list = $this->service->group($links, 'source', 'all', 'all', 'all', 'all');
+        $batch = AssistantBatch::create($list, 1000);
+
+        self::assertFalse($batch['isPartial']);
+        self::assertCount(1000, $batch['issues']);
+        self::assertCount(1, $batch['sources']);
+        self::assertCount(count($batch['issues']), $batch['targets']);
+        self::assertSame($links[0]->getTarget(), $batch['targets']['t1']['target']);
     }
 
     /** @test */
