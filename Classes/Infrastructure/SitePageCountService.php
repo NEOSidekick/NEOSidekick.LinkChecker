@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace NEOSidekick\LinkChecker\Infrastructure;
 
 use Neos\ContentRepository\Domain\Model\NodeInterface;
-use Neos\ContentRepository\Domain\Projection\Content\TraversableNodeInterface;
+use Neos\ContentRepository\Domain\Repository\NodeDataRepository;
 use Neos\ContentRepository\Domain\Service\ContextFactoryInterface;
+use Neos\ContentRepository\Domain\Utility\NodePaths;
 use Neos\Flow\Annotations as Flow;
 use Neos\Neos\Domain\Service\ContentContext;
 
@@ -15,6 +16,9 @@ use Neos\Neos\Domain\Service\ContentContext;
  */
 class SitePageCountService
 {
+    /** @Flow\Inject */
+    protected NodeDataRepository $nodeDataRepository;
+
     /**
      * @Flow\Inject
      * @var DomainService
@@ -52,7 +56,7 @@ class SitePageCountService
                 continue;
             }
 
-            $this->collectDocumentPageKeys($siteNode, $pageKeys);
+            $this->collectDocumentPageKeys($siteNode, $context, $pageKeys);
             $context->getFirstLevelNodeCache()->flush();
         }
 
@@ -68,35 +72,27 @@ class SitePageCountService
     /**
      * @param array<string, true> $pageKeys
      */
-    private function collectDocumentPageKeys(NodeInterface|TraversableNodeInterface $node, array &$pageKeys): void
+    private function collectDocumentPageKeys(NodeInterface $siteNode, ContentContext $context, array &$pageKeys): void
     {
-        if ($node->getNodeType()->isOfType('Neos.Neos:Document')) {
-            $pageKeys[$this->pageKey($node)] = true;
+        $sitePath = $siteNode->getPath();
+        if ($siteNode->getNodeType()->isOfType('Neos.Neos:Document')) {
+            $pageKeys[$sitePath] = true;
         }
 
-        foreach ($this->findChildNodes($node) as $childNode) {
-            if (!$childNode->getNodeType()->isOfType('Neos.Neos:Document')) {
-                continue;
+        $documents = $this->nodeDataRepository->findByParentAndNodeTypeInContext(
+            $sitePath,
+            'Neos.Neos:Document',
+            $context,
+            true
+        );
+        $paths = array_map(static fn (NodeInterface $node): string => $node->getPath(), $documents);
+        // The repository filters individual nodes. Visit parents first to exclude entire hidden branches.
+        sort($paths, SORT_STRING);
+        foreach ($paths as $path) {
+            $parentPath = NodePaths::getParentPath($path);
+            if ($parentPath === $sitePath || isset($pageKeys[$parentPath])) {
+                $pageKeys[$path] = true;
             }
-
-            $this->collectDocumentPageKeys($childNode, $pageKeys);
         }
-    }
-
-    /**
-     * @return iterable<NodeInterface|TraversableNodeInterface>
-     */
-    private function findChildNodes(NodeInterface|TraversableNodeInterface $node): iterable
-    {
-        if (method_exists($node, 'getChildNodes')) {
-            return $node->getChildNodes('Neos.Neos:Document');
-        }
-
-        return $node->findChildNodes();
-    }
-
-    private function pageKey(NodeInterface|TraversableNodeInterface $node): string
-    {
-        return (string)$node->findNodePath();
     }
 }

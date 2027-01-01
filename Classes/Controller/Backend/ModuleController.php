@@ -109,8 +109,18 @@ class ModuleController extends AbstractModuleController
             }
         }
 
-        $limit = $this->normalizeResultLimit($limit);
         $statistics = $this->backendStatisticsService->create();
+        $flashMessages = $this->controllerContext->getFlashMessageContainer()->getMessagesAndFlush();
+        if ($statistics['totalRows'] === 0) {
+            $this->view->assignMultiple([
+                'links' => [],
+                'groupedLinks' => ['hasStoredResults' => false],
+                'flashMessages' => $flashMessages,
+            ]);
+            return;
+        }
+
+        $limit = $this->normalizeResultLimit($limit);
         $activeImpact = $highImpactOnly && $impact === ResultItemGroupingService::IMPACT_ALL
             ? ResultItemGroupingService::IMPACT_3_PLUS
             : $impact;
@@ -118,7 +128,6 @@ class ModuleController extends AbstractModuleController
         $fetchLimit = $hasAssistant ? max($limit, AssistantBatch::MAX_FINDINGS) : $limit;
         $resultItems = $this->resultItemRepository->findFilteredNonIgnored($fetchLimit, $targetType, $domain, $statusCode, $activeImpact);
         $totalListResultCount = $this->resultItemRepository->countFilteredNonIgnored($targetType, $domain, $statusCode, $activeImpact);
-        $flashMessages = $this->controllerContext->getFlashMessageContainer()->getMessagesAndFlush();
 
         $fetchedLinks = array_map(
             fn (ResultItem $resultItem) => $this->resultItemViewFactory->create($resultItem, $this->controllerContext),
