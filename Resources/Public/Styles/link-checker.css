@@ -32,7 +32,7 @@
 
 .link-checker-groups .link-checker-workspace {
     display: grid;
-    grid-template-columns: 336px minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 20px;
     align-items: start;
     margin-top: 4px;
